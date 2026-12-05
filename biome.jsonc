@@ -84,6 +84,6 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**/*.json", "**/*.jsonc", "lib/**/*.ts", "test/**/*.ts", "!**/*.d.ts"]
+    "includes": ["**/*.json", "**/*.jsonc", "lib/**/*.ts", "test/**/*.ts", "vitest.config.ts", "!**/*.d.ts"]
   }
 }

@@ -53,22 +53,22 @@
     "lint:ts:fix": "biome check --write",
     "lint": "yarn run lint:ts",
     "fix": "yarn run lint:ts:fix",
-    "test": "mocha",
+    "test": "vitest run",
+    "test-coverage": "vitest run --coverage",
     "update-biome": "yarn add -D --exact @biomejs/biome && npx @biomejs/biome migrate --write",
     "deps:refresh": "yarn up -R '**' && yarn dedupe"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@music-metadata/test-audio": "^0.1.0",
-    "@types/chai": "^5.0.1",
     "@types/debug": "^4.1.12",
-    "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",
-    "chai": "^5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
     "del-cli": "^6.0.0",
-    "mocha": "^11.0.1",
     "music-metadata": "^10.6.2",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "5.1.2"
   },
   "dependencies": {
     "@tokenizer/range": "^0.12.0",
