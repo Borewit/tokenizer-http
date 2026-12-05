@@ -3,8 +3,8 @@
 import { type IProvider, netBlocVol24, providers } from '@music-metadata/test-audio';
 
 import type { IRangeRequestConfig } from '@tokenizer/range';
-import { assert, expect } from 'chai';
 import { type IAudioMetadata, type IOptions, parseFromTokenizer } from 'music-metadata';
+import { assert, describe, expect, it } from 'vitest';
 import { makeTokenizer } from '../lib/index.js';
 
 interface IParserTest {
@@ -30,9 +30,7 @@ const parsers: IParserTest[] = [
   }
 ];
 
-describe('streaming-http-token-reader', function () {
-  this.timeout(20000);
-
+describe('streaming-http-token-reader', () => {
   describe('Parse WebAmp tracks', () => {
     const profiles: IFetchProfile[] = [
       {
@@ -54,8 +52,8 @@ describe('streaming-http-token-reader', function () {
               const url = profile.provider.getUrl(netBlocVol24.folder, track);
               it(`track ${track.metadata.artist} - ${track.metadata.title} from url: ${url}`, () => {
                 return parser.parseUrl(url, profile.config).then(metadata => {
-                  expect(metadata.common.artist).eq(track.metadata.artist);
-                  expect(metadata.common.title).eq(track.metadata.title);
+                  expect(metadata.common.artist).toBe(track.metadata.artist);
+                  expect(metadata.common.title).toBe(track.metadata.title);
                 });
               });
             });
