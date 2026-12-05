@@ -373,7 +373,7 @@ __metadata:
   dependencies:
     "@biomejs/biome": "npm:2.6.10"
     "@music-metadata/test-audio": "npm:^0.1.0"
-    "@tokenizer/range": "npm:^0.13.1"
+    "@tokenizer/range": "npm:^0.14.0"
     "@types/debug": "npm:^4.1.13"
     "@types/node": "npm:^26.6.11"
     "@vitest/coverage-v8": "npm:5.1.2"
@@ -387,13 +387,13 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@tokenizer/range@npm:^0.13.1":
-  version: 0.13.1
-  resolution: "@tokenizer/range@npm:0.13.1"
+"@tokenizer/range@npm:^0.14.0":
+  version: 0.14.0
+  resolution: "@tokenizer/range@npm:0.14.0"
   dependencies:
     debug: "npm:^4.4.3"
-    strtok3: "npm:^10.3.4"
-  checksum: 10c0/b8bb1359eb3eaa763a908a958a6fcb0088443745eff352877f56b5d691bfe8520d81aacb114d433b6b42af2135b33bea6eb02d7ac04753b0f27ece3e1738081e
+    strtok3: "npm:^10.6.3"
+  checksum: 10c0/fc41819c3866f3862a6bbdf34206da1259908ef6943d3ba077c218703e4fe5842c500bd70abe868a7095e8e11f52c61b1cdcdf37cc2ccf5eeaff2835193907f3
   languageName: node
   linkType: hard
 
@@ -1387,7 +1387,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"strtok3@npm:^10.3.4, strtok3@npm:^10.8.0":
+"strtok3@npm:^10.6.3, strtok3@npm:^10.8.0":
   version: 10.8.0
   resolution: "strtok3@npm:10.8.0"
   dependencies:
