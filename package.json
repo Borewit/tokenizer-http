@@ -54,7 +54,8 @@
     "karma": "karma start karma.conf.cjs",
     "test": "mocha",
     "karma-once": "karma start --browsers ChromeHeadless --single-run karma.conf.cjs",
-    "karma-headless": "karma start --single-run --reporters coverage-istanbul,spec,progress"
+    "karma-headless": "karma start --single-run --reporters coverage-istanbul,spec,progress",
+    "deps:refresh": "yarn up -R '**' && yarn dedupe"
   },
   "devDependencies": {
     "@biomejs/biome": "=1.9.4",
@@ -86,5 +87,5 @@
     "debug": "^4.3.7",
     "strtok3": "^10.0.1"
   },
-  "packageManager": "yarn@4.4.1"
+  "packageManager": "yarn@4.19.0"
 }
