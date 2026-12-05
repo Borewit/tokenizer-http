@@ -1,6 +1,12 @@
 name: Node.js CI
+
 on:
+  pull_request:
+    branches: [ "master" ]
   push:
+
+permissions:
+  contents: read
 
 jobs:
 
@@ -10,25 +16,27 @@ jobs:
 
     steps:
 
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 20.x
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
 
       - run: corepack enable yarn
 
-      - name: Install development dependencies
+      - name: Install dependencies
         run: yarn install --immutable
 
       - name: Lint and formatting check
         run: yarn run lint
 
-      - name: Build
+      - name: Build with source maps
         run: yarn run build
 
       - name: Upload build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build
           path: |
@@ -44,22 +52,21 @@ jobs:
 
     needs: build
 
-    env:
-      YARN_IGNORE_NODE: 1
-
     strategy:
       matrix:
-        node-version: [18.x, 20.x, 22.x]
+        node-version: [22.x, 24.x]
 
     steps:
 
       - name: 'Checkout the repository'
-        uses: actions/checkout@v4
-
-      - name: Test with Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/checkout@v7
         with:
-          node-version: ${{ matrix.node-version }}
+          persist-credentials: false
+
+      - name: Set up Node.js for dependency installation
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
 
       - run: corepack enable yarn
 
@@ -67,10 +74,14 @@ jobs:
         run: yarn install --immutable
 
       - name: Download build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: build
 
-      - name: Test with Node.js ${{ matrix.node-version }}
-        run: yarn run test
+      - name: Set up runtime under test
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
 
+      - name: Test compiled JavaScript with Node.js ${{ matrix.node-version }}
+        run: yarn run test
