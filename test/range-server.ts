@@ -13,6 +13,7 @@ export interface RecordedRequest {
  * - `/file`: supports HEAD, GET and range requests
  * - `/redirect`: redirects to `/file`
  * - `/no-range`: ignores the `Range` header and does not announce range support
+ * - `/head-status/<status>`: answers HEAD with the given error status, other methods as `/file`
  * - any other path: 404
  */
 export class RangeServer {
@@ -71,8 +72,24 @@ export class RangeServer {
       case '/no-range':
         this.send(response, method, 200, {}, this.data);
         return;
-      default:
+      default: {
+        const headStatus = /^\/head-status\/(\d{3})$/.exec(path);
+        if (headStatus) {
+          if (method === 'HEAD') {
+            this.send(
+              response,
+              method,
+              Number(headStatus[1]),
+              { 'Accept-Ranges': 'bytes' },
+              new TextEncoder().encode('Not supported')
+            );
+          } else {
+            this.sendFile(method, range, response);
+          }
+          return;
+        }
         this.send(response, method, 404, {}, new TextEncoder().encode('Not found'));
+      }
     }
   }
 
