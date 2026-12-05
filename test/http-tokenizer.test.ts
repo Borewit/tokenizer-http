@@ -103,6 +103,25 @@ describe('makeTokenizer', () => {
       'Unexpected HTTP response status=404'
     );
   });
+
+  it('should reject a HEAD response with an error status', async () => {
+    await expect(makeTokenizer(server.url('/missing'))).rejects.toThrow('Unexpected HTTP response status=404');
+    expect(server.requests).toEqual([{ method: 'HEAD', path: '/missing', range: undefined }]);
+  });
+
+  it('should not take an error response announcing range support as the file', async () => {
+    await expect(makeTokenizer(server.url('/head-status/403'))).rejects.toThrow('Unexpected HTTP response status=403');
+    expect(server.requestsWith('GET')).toHaveLength(0);
+  });
+
+  it.each([405, 501])('should fall back to a range request, when HEAD is answered with %i', async status => {
+    const tokenizer = await makeTokenizer(server.url(`/head-status/${status}`));
+
+    expect(tokenizer.fileInfo.size).toBe(fileSize);
+    expect(server.requestsWith('HEAD')).toHaveLength(1);
+    expect(server.requestsWith('GET')).toHaveLength(1);
+    expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.subarray(50_000, 50_016));
+  });
 });
 
 describe('HttpClient', () => {
