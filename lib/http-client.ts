@@ -11,7 +11,7 @@ export type HttpClientConfig = {
   resolveUrl?: boolean;
 };
 
-const DEFAULT_CONFIG = {
+const DEFAULT_CONFIG: HttpClientConfig = {
   resolveUrl: false
 };
 
@@ -27,8 +27,7 @@ export class HttpClient implements IRangeRequestClient {
     private url: string,
     config?: HttpClientConfig
   ) {
-    this.config = DEFAULT_CONFIG;
-    Object.assign(this.config, config);
+    this.config = { ...DEFAULT_CONFIG, ...config };
   }
 
   public async getHeadInfo(): Promise<IHeadRequestInfo> {
