@@ -1,13 +1,10 @@
 name: Stage to npm
 
-# Started manually on master: the `release` job creates the release commit and tag,
-# and starts this workflow again on that tag, where the `stage` job stages the package.
-# Staging runs on the release tag, so the provenance of the package names the release commit.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version increment (ignored when run on a release tag)'
+        description: 'Version increment'
         required: true
         default: patch
         type: choice
@@ -19,19 +16,18 @@ on:
 permissions:
   contents: read
 
-# One group per ref: a staging run on a release tag is never replaced by a later run on master.
 concurrency:
-  group: npm-publish-${{ github.ref }}
+  group: npm-publish
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Create release commit and tag
+  stage:
     if: github.repository == 'Borewit/tokenizer-http' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    environment: npm
     permissions:
       contents: write
-      actions: write
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,8 +36,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24.x
+          # No registry-url or NODE_AUTH_TOKEN: npm authenticates through OIDC.
 
-      - run: corepack enable yarn
+      - name: Install publishing tools
+        run: |
+          npm install --global 'npm@^11.15.0' corepack
+          corepack enable
 
       - name: Check branch
         run: |
@@ -51,8 +51,7 @@ jobs:
           }
 
       - name: Install dependencies
-        # Never run dependency build scripts in a job holding release credentials.
-        run: yarn install --immutable --mode=skip-build
+        run: yarn install --immutable
 
       - name: Bump version and create local release commit and tag
         id: release
@@ -72,99 +71,33 @@ jobs:
         run: yarn build
 
       - name: Test package
-        # Offline tests only, so releasing does not depend on the remote test files.
+        # Offline tests only, so staging does not depend on the remote test files.
         run: yarn test:unit
 
-      - name: Check release is ready
+      - name: Check release is ready to stage
         run: |
           git diff --exit-code
           git diff --cached --exit-code
-
-      - name: Push release commit and tag
-        # Atomic and fast-forward only: when master has moved, neither the commit nor the tag is pushed.
-        env:
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
-        run: git push --atomic origin HEAD:refs/heads/master "refs/tags/$RELEASE_TAG"
-
-      - name: Start staging on the release tag
-        id: dispatch
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
-        run: gh workflow run npm-stage.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_TAG"
-
-      - name: Release summary
-        if: ${{ success() }}
-        env:
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          {
-            echo "### Release \`$RELEASE_TAG\` created"
-            echo ''
-            echo "The release commit and tag are pushed, staging to npm continues in a new \"Stage to npm\" run on \`$RELEASE_TAG\`."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Recovery summary
-        if: ${{ failure() && steps.dispatch.outcome == 'failure' }}
-        env:
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          {
-            echo '### Staging was not started'
-            echo ''
-            echo "The release commit and tag \`$RELEASE_TAG\` are pushed, but the staging run could not be started."
-            echo "Run the \"Stage to npm\" workflow manually on the tag \`$RELEASE_TAG\`."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  stage:
-    name: Stage release to npm
-    if: github.repository == 'Borewit/tokenizer-http' && startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    environment: npm
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24.x
-          # No registry-url or NODE_AUTH_TOKEN: npm authenticates through OIDC.
-
-      - name: Install publishing tools
-        run: |
-          npm install --global 'npm@^11.15.0' corepack
-          corepack enable
-
-      - name: Check release tag
-        run: |
-          test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME" || {
-            echo "The version in package.json does not match the tag $GITHUB_REF_NAME." >&2
-            exit 1
-          }
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/master || {
-            echo "The tag $GITHUB_REF_NAME is not part of master." >&2
+          test "$(git ls-remote origin refs/heads/master | cut -f1)" = "$GITHUB_SHA" || {
+            echo 'master has moved. Start a new workflow run on master.' >&2
             exit 1
           }
 
-      - name: Install dependencies
-        # Never run dependency build scripts in a job holding release credentials.
-        run: yarn install --immutable --mode=skip-build
-
-      - name: Build package
-        run: yarn build
-
-      - name: Test package
-        run: yarn test:unit
+      - name: Push release tag
+        # The staged package's provenance names the release commit; publish it before staging.
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: git push origin "refs/tags/$RELEASE_TAG"
 
       - name: Stage to npm with OIDC
         id: stage
         # Already built and tested above; do not run the redundant prepublishOnly build.
         run: npm stage publish --ignore-scripts --access public --provenance --registry=https://registry.npmjs.org
+
+      - name: Push release commit
+        id: push
+        # Fast-forward only; public npm availability still requires maintainer approval.
+        run: git push origin HEAD:refs/heads/master
 
       - name: Stage summary
         if: ${{ success() }}
@@ -176,12 +109,27 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Staging failure summary
+        # npm may have staged the package before the command failed, so the tag is kept.
         if: ${{ failure() && steps.stage.outcome == 'failure' }}
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
           {
             echo '### npm staging failed'
             echo ''
-            echo "The release commit and tag \`$GITHUB_REF_NAME\` are kept."
-            echo 'Check [staged packages](https://www.npmjs.com/settings/borewit/staged-packages): the package may have been staged nonetheless.'
-            echo "If it is not listed, run the \"Stage to npm\" workflow again on the tag \`$GITHUB_REF_NAME\`."
+            echo "The release tag \`$RELEASE_TAG\` is kept, as the package may have been staged nonetheless."
+            echo "If it is listed in [staged packages](https://www.npmjs.com/settings/borewit/staged-packages), merge \`$RELEASE_TAG\` into master before approving it, or reject it there."
+            echo "Delete the tag before a new run only when no package is staged for it."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Recovery summary
+        if: ${{ failure() && steps.push.outcome == 'failure' }}
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          {
+            echo '### npm staging: release commit not pushed'
+            echo ''
+            echo "The package is staged, but pushing the release commit to master failed, for example because master moved; the release commit is tagged \`$RELEASE_TAG\`."
+            echo "Merge \`$RELEASE_TAG\` into master before approving the package in [staged packages](https://www.npmjs.com/settings/borewit/staged-packages), or reject it there and delete the tag."
           } >> "$GITHUB_STEP_SUMMARY"
