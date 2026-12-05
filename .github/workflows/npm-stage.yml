@@ -83,21 +83,16 @@ jobs:
             exit 1
           }
 
-      - name: Push release tag
-        # The staged package's provenance names the release commit; publish it before staging.
+      - name: Push release commit and tag
+        # Atomic and fast-forward only: when master has moved, neither is pushed and nothing is staged.
         env:
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
-        run: git push origin "refs/tags/$RELEASE_TAG"
+        run: git push --atomic origin HEAD:refs/heads/master "refs/tags/$RELEASE_TAG"
 
       - name: Stage to npm with OIDC
         id: stage
         # Already built and tested above; do not run the redundant prepublishOnly build.
         run: npm stage publish --ignore-scripts --access public --provenance --registry=https://registry.npmjs.org
-
-      - name: Push release commit
-        id: push
-        # Fast-forward only; public npm availability still requires maintainer approval.
-        run: git push origin HEAD:refs/heads/master
 
       - name: Stage summary
         if: ${{ success() }}
@@ -109,7 +104,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Staging failure summary
-        # npm may have staged the package before the command failed, so the tag is kept.
+        # npm may have staged the package before the command failed.
         if: ${{ failure() && steps.stage.outcome == 'failure' }}
         env:
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
@@ -117,19 +112,7 @@ jobs:
           {
             echo '### npm staging failed'
             echo ''
-            echo "The release tag \`$RELEASE_TAG\` is kept, as the package may have been staged nonetheless."
-            echo "If it is listed in [staged packages](https://www.npmjs.com/settings/borewit/staged-packages), merge \`$RELEASE_TAG\` into master before approving it, or reject it there."
-            echo "Delete the tag before a new run only when no package is staged for it."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Recovery summary
-        if: ${{ failure() && steps.push.outcome == 'failure' }}
-        env:
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          {
-            echo '### npm staging: release commit not pushed'
-            echo ''
-            echo "The package is staged, but pushing the release commit to master failed, for example because master moved; the release commit is tagged \`$RELEASE_TAG\`."
-            echo "Merge \`$RELEASE_TAG\` into master before approving the package in [staged packages](https://www.npmjs.com/settings/borewit/staged-packages), or reject it there and delete the tag."
+            echo "The release commit and tag \`$RELEASE_TAG\` are pushed, and the package may have been staged nonetheless."
+            echo "If it is listed in [staged packages](https://www.npmjs.com/settings/borewit/staged-packages), approve or reject it there."
+            echo 'Otherwise start a new run, which releases the next version.'
           } >> "$GITHUB_STEP_SUMMARY"
