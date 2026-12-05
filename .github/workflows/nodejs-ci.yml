@@ -21,7 +21,7 @@ jobs:
       - name: Install development dependencies
         run: yarn install --immutable
 
-      - name: Build & Code analysis
+      - name: Lint and formatting check
         run: yarn run lint
 
       - name: Build

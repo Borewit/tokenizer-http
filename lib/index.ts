@@ -1,6 +1,6 @@
-import { HttpClient, type HttpClientConfig } from './http-client.js';
 import * as rangeTokenizer from '@tokenizer/range';
 import type { ITokenizer } from 'strtok3';
+import { HttpClient, type HttpClientConfig } from './http-client.js';
 
 export { HttpClient, HttpClientConfig } from './http-client.js';
 
