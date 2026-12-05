@@ -2,7 +2,7 @@
 [![codecov](https://codecov.io/gh/Borewit/tokenizer-http/branch/master/graph/badge.svg)](https://codecov.io/gh/Borewit/tokenizer-http)
 [![CodeQL](https://github.com/Borewit/tokenizer-http/actions/workflows/github-code-scanning/codeql/badge.svg?branch=master)](https://github.com/Borewit/tokenizer-http/actions/workflows/github-code-scanning/codeql)
 [![npm version](https://badge.fury.io/js/%40tokenizer%2Fhttp.svg)](https://www.npmjs.com/package/@tokenizer/http)
-[![npm downloads](http://img.shields.io/npm/dm/@tokenizer/http.svg)](https://npmcharts.com/compare/@tokenizer/http?interval=30)
+[![npm downloads](https://img.shields.io/npm/dm/@tokenizer/http.svg)](https://npmcharts.com/compare/@tokenizer/http?interval=30)
 [![Known Vulnerabilities](https://snyk.io/test/github/Borewit/tokenizer-http/badge.svg?targetFile=package.json)](https://snyk.io/test/github/Borewit/tokenizer-http?targetFile=package.json)
 
 # @tokenizer/http
@@ -29,22 +29,19 @@ yarn add @tokenizer/http
 
 ### Configuration options
 
-* `resolveUrl`, `boolean`, default value is `true`. Enable caching of redirects of HEAD requests.
+* `resolveUrl`, `boolean`, default value is `false`. Send the requests following the first one directly to the URL the first request was redirected to.
 
 ### Example
 
 ```js
-// const mm = require('music-metadata-browser');  // Use module 'music-metadata-browser' client side
-const mm = require('music-metadata'); // Use module 'music-metadata' in Node.js
-const {makeTokenizer} = require('@tokenizer/http');
+import { parseFromTokenizer } from 'music-metadata';
+import { makeTokenizer } from '@tokenizer/http';
 
-const audioTrackUrl = 'https://test-audio.netlify.com/Various%20Artists%20-%202009%20-%20netBloc%20Vol%2024_%20tiuqottigeloot%20%5BMP3-V2%5D/01%20-%20Diablo%20Swing%20Orchestra%20-%20Heroines.mp3';
+const audioTrackUrl = 'https://test-audio.netlify.app/Various%20Artists%20-%202009%20-%20netBloc%20Vol%2024_%20tiuqottigeloot%20%5BMP3-V2%5D/01%20-%20Diablo%20Swing%20Orchestra%20-%20Heroines.mp3';
 
-(async () => {
-  const httpTokenizer = await makeTokenizer(audioTrackUrl);
-  const metadata = await mm.parseFromTokenizer(httpTokenizer);
-  console.log('metadata:', metadata);
-})();
+const httpTokenizer = await makeTokenizer(audioTrackUrl);
+const metadata = await parseFromTokenizer(httpTokenizer);
+console.log('metadata:', metadata);
 ```
 
 ## Server requirements
@@ -66,9 +63,6 @@ Header set Access-Control-Allow-Headers "Content-Type, User-Agent, If-Modified-S
 Header set Access-Control-Expose-Headers "Content-Length, Content-Range"
 ```
 
-Ref:
-* [streamroot.io: Range requests basics](https://support.streamroot.io/hc/en-us/articles/115003168773-Range-requests-basics)
-
 Try if range request is supported:
 ```bash
 curl -v -L --header "range: bytes=1-8" http://localhost:8080/bbb/test
@@ -80,12 +74,4 @@ curl -v -L --header "range: bytes=1-8" http://localhost:8080/bbb/test
 
 ## Licence
 
-(The MIT License)
-
-Copyright (c) 2018 Borewit
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the 'Software'), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-git pull
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+[MIT License](LICENSE.txt)
