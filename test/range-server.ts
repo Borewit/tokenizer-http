@@ -1,0 +1,110 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+export interface RecordedRequest {
+  method: string;
+  path: string;
+  range?: string;
+}
+
+/**
+ * Minimal HTTP server for offline tests, serving one in-memory file.
+ *
+ * - `/file`: supports HEAD, GET and range requests
+ * - `/redirect`: redirects to `/file`
+ * - `/no-range`: ignores the `Range` header and does not announce range support
+ * - any other path: 404
+ */
+export class RangeServer {
+  public readonly requests: RecordedRequest[] = [];
+  public origin = '';
+
+  private readonly server: Server = createServer((request, response) => {
+    this.handle(request, response);
+  });
+
+  constructor(
+    private readonly data: Uint8Array,
+    private readonly contentType = 'application/octet-stream'
+  ) {}
+
+  public async start(): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+      this.server.once('error', reject);
+      this.server.listen(0, '127.0.0.1', () => resolve());
+    });
+    const address = this.server.address() as AddressInfo;
+    this.origin = `http://127.0.0.1:${address.port}`;
+  }
+
+  public async stop(): Promise<void> {
+    this.server.closeAllConnections();
+    await new Promise<void>((resolve, reject) => {
+      this.server.close(error => (error ? reject(error) : resolve()));
+    });
+  }
+
+  public url(path: string): string {
+    return this.origin + path;
+  }
+
+  /**
+   * @return Recorded requests with the given HTTP method
+   */
+  public requestsWith(method: string): RecordedRequest[] {
+    return this.requests.filter(request => request.method === method);
+  }
+
+  private handle(request: IncomingMessage, response: ServerResponse): void {
+    const method = request.method ?? 'GET';
+    const path = request.url ?? '/';
+    const range = request.headers.range;
+    this.requests.push({ method, path, range });
+
+    switch (path) {
+      case '/redirect':
+        response.writeHead(302, { Location: '/file' }).end();
+        return;
+      case '/file':
+        this.sendFile(method, range, response);
+        return;
+      case '/no-range':
+        this.send(response, method, 200, {}, this.data);
+        return;
+      default:
+        this.send(response, method, 404, {}, new TextEncoder().encode('Not found'));
+    }
+  }
+
+  private sendFile(method: string, range: string | undefined, response: ServerResponse): void {
+    const match = range ? /^bytes=(\d+)-(\d+)$/.exec(range) : null;
+    if (!match) {
+      this.send(response, method, 200, { 'Accept-Ranges': 'bytes' }, this.data);
+      return;
+    }
+    const first = Number.parseInt(match[1], 10);
+    const last = Math.min(Number.parseInt(match[2], 10), this.data.length - 1);
+    if (first > last) {
+      this.send(response, method, 416, { 'Content-Range': `bytes */${this.data.length}` }, new Uint8Array(0));
+      return;
+    }
+    this.send(
+      response,
+      method,
+      206,
+      { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${first}-${last}/${this.data.length}` },
+      this.data.subarray(first, last + 1)
+    );
+  }
+
+  private send(
+    response: ServerResponse,
+    method: string,
+    status: number,
+    headers: Record<string, string>,
+    body: Uint8Array
+  ): void {
+    response.writeHead(status, { 'Content-Type': this.contentType, 'Content-Length': body.length, ...headers });
+    response.end(method === 'HEAD' ? undefined : body);
+  }
+}

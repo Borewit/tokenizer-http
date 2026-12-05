@@ -54,7 +54,9 @@
     "lint": "yarn run lint:ts",
     "fix": "yarn run lint:ts:fix",
     "test": "vitest run",
-    "test-coverage": "vitest run --coverage",
+    "test:unit": "vitest run --exclude 'test/integration/**'",
+    "test:integration": "vitest run test/integration",
+    "test-coverage": "vitest run --coverage --exclude 'test/integration/**'",
     "update-biome": "yarn add -D --exact @biomejs/biome && npx @biomejs/biome migrate --write",
     "deps:refresh": "yarn up -R '**' && yarn dedupe"
   },
