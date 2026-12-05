@@ -1,8 +1,11 @@
-import { type IContentRangeType, type IRangeRequestResponse, parseContentRange as rangeParseContentRange } from '@tokenizer/range';
+import {
+  type IContentRangeType,
+  type IRangeRequestResponse,
+  parseContentRange as rangeParseContentRange
+} from '@tokenizer/range';
 
 export class ResponseInfo {
-  constructor(public response: Response) {
-  }
+  constructor(public response: Response) {}
 
   private getContentLength(): number | undefined {
     const contentLength = this.response.headers.get('Content-Length');

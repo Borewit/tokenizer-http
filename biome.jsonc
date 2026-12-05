@@ -1,56 +1,89 @@
 {
-	"$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
-	"organizeImports": {
-		"enabled": false
-	},
-	"formatter": {
-		"enabled": false
-	},
-	"linter": {
-		"enabled": true,
-		"rules": {
-			"correctness": {
-				"noConstantCondition": "warn",
-				"noUnusedImports": "error"
-			},
-			"style": {
-				"noParameterAssign": "off",
-				"useConst": "error",
-				"useConsistentBuiltinInstantiation": "error",
-				"useThrowNewError": "error",
-				"useThrowOnlyError": "error"
-			},
-			"recommended": true,
-			"complexity": {
-				"useSimpleNumberKeys": "off", // In some files we want to use hexadecimal keys
-				"noForEach": "off"
-			},
-			"suspicious": {
-				"noEmptyBlockStatements": "error",
-				"noControlCharactersInRegex": "off",
-				"useErrorMessage": "error"
-			},
-			"nursery": {
-				"noRestrictedImports": {
-					"level": "error",
-					"options": {
-						"paths": {
-							"node:buffer": "Use Uint8Array instead of Buffer"
-						}
-					}
-				}
-			}
-		}
-	},
-	"files": {
-		"ignoreUnknown": true,
-		"ignore": [
-			"./coverage",
-			"./yarn",
-			"./lib/**/*.d.ts",
-			"./lib/**/*.js",
-			"./test/**/*.d.ts",
-			"./test/**/*.js"
-		]
-	}
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120,
+    "lineEnding": "lf"
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "always",
+      "trailingCommas": "none",
+      "arrowParentheses": "asNeeded",
+      "bracketSpacing": true
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "correctness": {
+        "noConstantCondition": "warn",
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error"
+      },
+      "complexity": {
+        "useSimpleNumberKeys": "off", // In some files we want to use hexadecimal keys
+        "noForEach": "off"
+      },
+      "suspicious": {
+        "noEmptyBlockStatements": "error",
+        "noControlCharactersInRegex": "off",
+        "useErrorMessage": "error"
+      },
+      "style": {
+        "noParameterAssign": "off",
+        "useAsConstAssertion": "error",
+        "useBlockStatements": "error",
+        "useConsistentArrayType": {
+          "level": "error",
+          "options": {
+            "syntax": "shorthand"
+          }
+        },
+        "useConsistentBuiltinInstantiation": "error",
+        "useConst": "error",
+        "useDefaultParameterLast": "error",
+        "useEnumInitializers": "error",
+        "useExportType": "error",
+        "useImportType": "error",
+        "useNodejsImportProtocol": "error",
+        "useNumberNamespace": "error",
+        "useSelfClosingElements": "error",
+        "useSingleVarDeclarator": "error",
+        "useThrowNewError": "error",
+        "useThrowOnlyError": "error",
+        "noInferrableTypes": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "node:buffer": "Use Uint8Array instead of Buffer"
+            }
+          }
+        },
+        "noUnusedTemplateLiteral": "error",
+        "noUselessElse": "error"
+      },
+      "preset": "recommended"
+    }
+  },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": ["**/*.json", "**/*.jsonc", "lib/**/*.ts", "test/**/*.ts", "!**/*.d.ts"]
+  }
 }
