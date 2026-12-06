@@ -73,7 +73,7 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "@tokenizer/range": "^0.14.0",
+    "@tokenizer/range": "^0.15.0",
     "debug": "^4.4.3",
     "strtok3": "^10.8.0"
   },
