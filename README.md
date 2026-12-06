@@ -35,7 +35,7 @@ Tokenizer options, see [@tokenizer/range](https://github.com/Borewit/tokenizer-r
 
 * `abortSignal`, `AbortSignal`. Cancels the HTTP requests of the tokenizer. Use `AbortSignal.timeout(ms)` for a timeout.
 * `avoidHeadRequests`, `boolean`, default value is `false`. Determine the file size with a range request instead of a HEAD request.
-* `initialChunkSize`, `number`, default value is `4096`. Number of bytes requested to determine the file size, when no HEAD request is used.
+* `initialChunkSize`, `number`, default value is `4096`. Size of the range request used to determine the file size.
 * `minimumChunkSize`, `number`, default value is `1024`. Minimum number of bytes downloaded per request.
 
 HTTP client options:
