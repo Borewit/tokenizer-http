@@ -33,7 +33,7 @@ yarn add @tokenizer/http
 
 Returns a random-access tokenizer: the read position can be changed with `setPosition()`.
 
-Since version 0.10.0 the declared result is an `IRandomAccessTokenizer` instead of an `ITokenizer`.
+Earlier versions declared the result as an `ITokenizer`.
 A function replacing `makeTokenizer`, in a test for example, has to be declared as returning `Promise<IRandomAccessTokenizer>` as well.
 
 Tokenizer options, see [@tokenizer/range](https://github.com/Borewit/tokenizer-range#usage):
