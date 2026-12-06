@@ -29,6 +29,17 @@ yarn add @tokenizer/http
 
 ### Configuration options
 
+`makeTokenizer(url, tokenizerConfig, httpClientConfig)`
+
+Tokenizer options, see [@tokenizer/range](https://github.com/Borewit/tokenizer-range#usage):
+
+* `abortSignal`, `AbortSignal`. Cancels the HTTP requests of the tokenizer. Use `AbortSignal.timeout(ms)` for a timeout.
+* `avoidHeadRequests`, `boolean`, default value is `false`. Determine the file size with a range request instead of a HEAD request.
+* `initialChunkSize`, `number`, default value is `4096`. Number of bytes requested to determine the file size, when no HEAD request is used.
+* `minimumChunkSize`, `number`, default value is `1024`. Minimum number of bytes downloaded per request.
+
+HTTP client options:
+
 * `resolveUrl`, `boolean`, default value is `false`. Send the requests following the first one directly to the URL the first request was redirected to.
 
 ### Example
@@ -39,7 +50,7 @@ import { makeTokenizer } from '@tokenizer/http';
 
 const audioTrackUrl = 'https://test-audio.netlify.app/Various%20Artists%20-%202009%20-%20netBloc%20Vol%2024_%20tiuqottigeloot%20%5BMP3-V2%5D/01%20-%20Diablo%20Swing%20Orchestra%20-%20Heroines.mp3';
 
-const httpTokenizer = await makeTokenizer(audioTrackUrl);
+const httpTokenizer = await makeTokenizer(audioTrackUrl, { abortSignal: AbortSignal.timeout(10_000) });
 const metadata = await parseFromTokenizer(httpTokenizer);
 console.log('metadata:', metadata);
 ```
