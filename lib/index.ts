@@ -1,5 +1,5 @@
 import * as rangeTokenizer from '@tokenizer/range';
-import type { ITokenizer } from 'strtok3';
+import type { IRandomAccessTokenizer } from 'strtok3';
 import { HttpClient, type HttpClientConfig } from './http-client.js';
 
 export { HttpClient, HttpClientConfig } from './http-client.js';
@@ -9,13 +9,13 @@ export { HttpClient, HttpClientConfig } from './http-client.js';
  * @param url URL to resource to stream with tokenizer
  * @param tokenizerConfig Tokenizer configuration options
  * @param httpClientConfig HTTP client configuration options
- * @return Tokenizer
+ * @return Tokenizer, supporting random access
  */
 export function makeTokenizer(
   url: string,
   tokenizerConfig?: rangeTokenizer.IRangeRequestConfig,
   httpClientConfig?: HttpClientConfig
-): Promise<ITokenizer> {
+): Promise<IRandomAccessTokenizer> {
   const httpClient = new HttpClient(url, httpClientConfig);
   return rangeTokenizer.tokenizer(httpClient, tokenizerConfig);
 }

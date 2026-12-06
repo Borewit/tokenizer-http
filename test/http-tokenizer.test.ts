@@ -61,6 +61,17 @@ describe('makeTokenizer', () => {
     }
   });
 
+  it('should provide a random-access tokenizer', async () => {
+    const tokenizer = await makeTokenizer(server.url('/file'));
+
+    expect(tokenizer.supportsRandomAccess()).toBe(true);
+    tokenizer.setPosition(50_000);
+    const buffer = new Uint8Array(16);
+    await tokenizer.readBuffer(buffer);
+    expect(buffer).toEqual(fileData.subarray(50_000, 50_016));
+    expect(tokenizer.position).toBe(50_016);
+  });
+
   it('should not download data which is not read', async () => {
     const tokenizer = await makeTokenizer(server.url('/file'));
 
