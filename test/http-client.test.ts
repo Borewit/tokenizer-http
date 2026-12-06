@@ -6,9 +6,9 @@ const redirectedUrl = 'https://cdn.example.com/track.mp3';
 /**
  * Replace `fetch` with a stub, responding as if the request was redirected to `redirectedUrl`.
  */
-function stubFetch(): void {
+function stubFetch(status = 200): void {
   vi.stubGlobal('fetch', async () => {
-    const response = new Response(null, { headers: { 'Content-Length': '10', 'Content-Type': 'audio/mpeg' } });
+    const response = new Response(null, { status, headers: { 'Content-Length': '10', 'Content-Type': 'audio/mpeg' } });
     Object.defineProperty(response, 'url', { value: redirectedUrl });
     return response;
   });
@@ -22,6 +22,13 @@ describe('HttpClient', () => {
   describe('configuration', () => {
     it('should resolve the URL when `resolveUrl` is enabled', async () => {
       stubFetch();
+      const client = new HttpClient('https://example.com/track.mp3', { resolveUrl: true });
+      await client.getHeadInfo();
+      expect(client.resolvedUrl).toBe(redirectedUrl);
+    });
+
+    it.each([405, 501])('should resolve the URL when HEAD is answered with %i', async status => {
+      stubFetch(status);
       const client = new HttpClient('https://example.com/track.mp3', { resolveUrl: true });
       await client.getHeadInfo();
       expect(client.resolvedUrl).toBe(redirectedUrl);

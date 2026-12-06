@@ -33,15 +33,15 @@ export class HttpClient implements IRangeRequestClient {
   public async getHeadInfo(): Promise<IHeadRequestInfo> {
     const response = new ResponseInfo(await fetch(this.url, { method: 'HEAD', signal: this.abortController.signal }));
     const { ok, status } = response.response;
+    if (this.config.resolveUrl && (ok || status === 405 || status === 501)) {
+      this.resolvedUrl = response.response.url;
+    }
     if (!ok) {
       if (status === 405 || status === 501) {
         // HEAD is not supported: without a size, the file information is taken from a range request
         return { size: 0, acceptPartialRequests: false };
       }
       throw new Error(`Unexpected HTTP response status=${status}`);
-    }
-    if (this.config.resolveUrl) {
-      this.resolvedUrl = response.response.url;
     }
     return response.toRangeRequestResponse();
   }
