@@ -31,6 +31,8 @@ yarn add @tokenizer/http
 
 `makeTokenizer(url, tokenizerConfig, httpClientConfig)`
 
+Returns a random-access tokenizer: the read position can be changed with `setPosition()`.
+
 Tokenizer options, see [@tokenizer/range](https://github.com/Borewit/tokenizer-range#usage):
 
 * `abortSignal`, `AbortSignal`. Cancels the HTTP requests of the tokenizer. Use `AbortSignal.timeout(ms)` for a timeout.
