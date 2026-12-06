@@ -19,6 +19,20 @@ describe('HttpClient', () => {
     vi.unstubAllGlobals();
   });
 
+  it('should discard a response body without downloading it', async () => {
+    let cancelled = false;
+    const body = new ReadableStream({
+      cancel() {
+        cancelled = true;
+      }
+    });
+    vi.stubGlobal('fetch', async () => new Response(body, { headers: { 'Content-Length': '10' } }));
+    const client = new HttpClient('https://example.com/track.mp3');
+    const response = await client.getResponse('GET', [0, 3]);
+    await response.discardBody?.();
+    expect(cancelled).toBe(true);
+  });
+
   describe('configuration', () => {
     it('should resolve the URL when `resolveUrl` is enabled', async () => {
       stubFetch();

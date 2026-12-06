@@ -45,7 +45,9 @@ export class ResponseInfo {
       mimeType: this.getContentType() ?? undefined,
       acceptPartialRequests: this.acceptRanges(),
       contentRange,
-      arrayBuffer: () => this.response.arrayBuffer().then(res => new Uint8Array(res))
+      arrayBuffer: () => this.response.arrayBuffer().then(res => new Uint8Array(res)),
+      // Release the response without downloading its body
+      discardBody: async () => this.response.body?.cancel()
     };
   }
 }
