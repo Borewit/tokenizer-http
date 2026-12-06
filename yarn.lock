@@ -373,7 +373,7 @@ __metadata:
   dependencies:
     "@biomejs/biome": "npm:2.6.10"
     "@music-metadata/test-audio": "npm:^0.1.0"
-    "@tokenizer/range": "npm:^0.14.0"
+    "@tokenizer/range": "npm:^0.15.0"
     "@types/debug": "npm:^4.1.13"
     "@types/node": "npm:^26.6.11"
     "@vitest/coverage-v8": "npm:5.1.2"
@@ -387,13 +387,13 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@tokenizer/range@npm:^0.14.0":
-  version: 0.14.0
-  resolution: "@tokenizer/range@npm:0.14.0"
+"@tokenizer/range@npm:^0.15.0":
+  version: 0.15.0
+  resolution: "@tokenizer/range@npm:0.15.0"
   dependencies:
     debug: "npm:^4.4.3"
     strtok3: "npm:^10.6.3"
-  checksum: 10c0/fc41819c3866f3862a6bbdf34206da1259908ef6943d3ba077c218703e4fe5842c500bd70abe868a7095e8e11f52c61b1cdcdf37cc2ccf5eeaff2835193907f3
+  checksum: 10c0/a85644e2096ec23b544b18868495dfd4487697203859c35be8ac7ac0617ce10bad4b5abebc12b6b34465a5544f09300f96d3e2a09ed1b38d8b49029765312b72
   languageName: node
   linkType: hard
 

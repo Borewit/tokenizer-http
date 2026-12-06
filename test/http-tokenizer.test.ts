@@ -40,7 +40,7 @@ describe('makeTokenizer', () => {
     expect(tokenizer.fileInfo.size).toBe(fileSize);
     expect(server.requestsWith('HEAD')).toHaveLength(0);
     expect(server.requestsWith('GET')).toHaveLength(1);
-    expect(server.requests[0].range).toMatch(/^bytes=0-\d+$/);
+    expect(server.requests[0].range).toBe('bytes=0-4095');
   });
 
   it('should read data from different positions using range requests', async () => {
