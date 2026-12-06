@@ -98,6 +98,38 @@ describe('makeTokenizer', () => {
     await expect(makeTokenizer(server.url('/no-range'))).rejects.toThrow('Server does not accept partial requests');
   });
 
+  it('should not send a request, when the abort signal is already aborted', async () => {
+    await expect(makeTokenizer(server.url('/file'), { abortSignal: AbortSignal.abort() })).rejects.toThrow(
+      'This operation was aborted'
+    );
+    expect(server.requests).toHaveLength(0);
+  });
+
+  it('should reject a read after the abort signal is fired', async () => {
+    const abortController = new AbortController();
+    const tokenizer = await makeTokenizer(server.url('/file'), { abortSignal: abortController.signal });
+    expect(await read(tokenizer, 0, 16)).toEqual(fileData.subarray(0, 16));
+
+    abortController.abort();
+
+    await expect(read(tokenizer, 50_000, 16)).rejects.toThrow('This operation was aborted');
+    expect(server.requestsWith('GET')).toHaveLength(1);
+  });
+
+  it('should reject a read, when the server ignores the requested range', async () => {
+    const tokenizer = await makeTokenizer(server.url('/ignored-range'));
+
+    await expect(read(tokenizer, 50_000, 16)).rejects.toThrow(
+      'Server did not respond with the requested range, HTTP status=200'
+    );
+  });
+
+  it('should reject a server ignoring the range of the initial request', async () => {
+    await expect(makeTokenizer(server.url('/ignored-range'), { avoidHeadRequests: true })).rejects.toThrow(
+      'Failed to resolve content range (file size)'
+    );
+  });
+
   it('should reject a response with an error status', async () => {
     await expect(makeTokenizer(server.url('/missing'), { avoidHeadRequests: true })).rejects.toThrow(
       'Unexpected HTTP response status=404'

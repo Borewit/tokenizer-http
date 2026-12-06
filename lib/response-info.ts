@@ -33,21 +33,32 @@ export class ResponseInfo {
     return rangeParseContentRange(contentRange);
   }
 
-  public toRangeRequestResponse(): IRangeRequestResponse {
+  /**
+   * @param rangeRequested - Set if a range was requested, the body is then only read from a partial (206) response
+   */
+  public toRangeRequestResponse(rangeRequested = false): IRangeRequestResponse {
     const contentRange = this.getContentRange();
     const size = contentRange ? contentRange.instanceLength : this.getContentLength();
     if (typeof size !== 'number') {
       throw new Error('Could not determine file-size from HTTP response');
     }
+    // Release the response without downloading its body
+    const discardBody = async () => this.response.body?.cancel();
     return {
       url: this.response.url,
       size,
       mimeType: this.getContentType() ?? undefined,
       acceptPartialRequests: this.acceptRanges(),
       contentRange,
-      arrayBuffer: () => this.response.arrayBuffer().then(res => new Uint8Array(res)),
-      // Release the response without downloading its body
-      discardBody: async () => this.response.body?.cancel()
+      arrayBuffer: async () => {
+        if (rangeRequested && this.response.status !== 206) {
+          // The server ignored the `Range` header: the body is the entire file, not the requested range
+          await discardBody();
+          throw new Error(`Server did not respond with the requested range, HTTP status=${this.response.status}`);
+        }
+        return new Uint8Array(await this.response.arrayBuffer());
+      },
+      discardBody
     };
   }
 }
