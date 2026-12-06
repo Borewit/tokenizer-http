@@ -62,7 +62,7 @@ export class HttpClient implements IRangeRequestClient {
       if (this.config.resolveUrl) {
         this.resolvedUrl = response.response.url;
       }
-      return response.toRangeRequestResponse();
+      return response.toRangeRequestResponse(range !== undefined);
     }
     throw new Error(`Unexpected HTTP response status=${response.response.status}`);
   }

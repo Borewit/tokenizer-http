@@ -14,6 +14,7 @@ export interface RecordedRequest {
  * - `/redirect`: redirects to `/file`
  * - `/no-range`: ignores the `Range` header and does not announce range support
  * - `/head-status/<status>`: answers HEAD with the given error status, other methods as `/file`
+ * - `/ignored-range`: announces range support, but ignores the `Range` header
  * - any other path: 404
  */
 export class RangeServer {
@@ -71,6 +72,9 @@ export class RangeServer {
         return;
       case '/no-range':
         this.send(response, method, 200, {}, this.data);
+        return;
+      case '/ignored-range':
+        this.send(response, method, 200, { 'Accept-Ranges': 'bytes' }, this.data);
         return;
       default: {
         const headStatus = /^\/head-status\/(\d{3})$/.exec(path);
