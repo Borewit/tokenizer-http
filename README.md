@@ -33,6 +33,9 @@ yarn add @tokenizer/http
 
 Returns a random-access tokenizer: the read position can be changed with `setPosition()`.
 
+Since version 0.10.0 the declared result is an `IRandomAccessTokenizer` instead of an `ITokenizer`.
+A function replacing `makeTokenizer`, in a test for example, has to be declared as returning `Promise<IRandomAccessTokenizer>` as well.
+
 Tokenizer options, see [@tokenizer/range](https://github.com/Borewit/tokenizer-range#usage):
 
 * `abortSignal`, `AbortSignal`. Cancels the HTTP requests of the tokenizer. Use `AbortSignal.timeout(ms)` for a timeout.
