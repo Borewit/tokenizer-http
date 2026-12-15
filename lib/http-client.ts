@@ -1,8 +1,8 @@
 import type { IHeadRequestInfo, IRangeRequestClient, IRangeRequestResponse } from '@tokenizer/range';
-import initDebug from 'debug';
+import { createDebug } from 'obug';
 import { ResponseInfo } from './response-info.js'; // Add 'fetch' API for node.js
 
-const debug = initDebug('streaming-http-token-reader:http-client');
+const debug = createDebug('streaming-http-token-reader:http-client');
 
 /**
  * Configuration options for the HTTP client.

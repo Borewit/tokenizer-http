@@ -374,12 +374,11 @@ __metadata:
     "@biomejs/biome": "npm:2.6.10"
     "@music-metadata/test-audio": "npm:^0.1.0"
     "@tokenizer/range": "npm:^0.15.0"
-    "@types/debug": "npm:^4.1.13"
     "@types/node": "npm:^26.6.11"
     "@vitest/coverage-v8": "npm:5.1.2"
-    debug: "npm:^4.4.3"
     del-cli: "npm:^8.0.1"
     music-metadata: "npm:^13.0.5"
+    obug: "npm:^3.0.0"
     strtok3: "npm:^10.8.0"
     typescript: "npm:^7.0.2"
     vite: "npm:^8.4.1"
@@ -414,15 +413,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/debug@npm:^4.1.13":
-  version: 4.1.13
-  resolution: "@types/debug@npm:4.1.13"
-  dependencies:
-    "@types/ms": "npm:*"
-  checksum: 10c0/e5e124021bbdb23a82727eee0a726ae0fc8a3ae1f57253cbcc47497f259afb357de7f6941375e773e1abbfa1604c1555b901a409d762ec2bb4c1612131d4afb7
-  languageName: node
-  linkType: hard
-
 "@types/deep-eql@npm:*":
   version: 4.0.2
   resolution: "@types/deep-eql@npm:4.0.2"
@@ -434,13 +424,6 @@ __metadata:
   version: 1.0.11
   resolution: "@types/estree@npm:1.0.11"
   checksum: 10c0/1a3f48546509f10e6359eeabaf35e8f033aa0e170e1812348a6e819e8e3d0697b5121efba7fc4b4061ba1da98b74792ce225d52d0f22ed276eea5fdb2c6c71e3
-  languageName: node
-  linkType: hard
-
-"@types/ms@npm:*":
-  version: 0.7.34
-  resolution: "@types/ms@npm:0.7.34"
-  checksum: 10c0/ac80bd90012116ceb2d188fde62d96830ca847823e8ca71255616bc73991aa7d9f057b8bfab79e8ee44ffefb031ddd1bcce63ea82f9e66f7c31ec02d2d823ccc
   languageName: node
   linkType: hard
 

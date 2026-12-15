@@ -63,7 +63,6 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@music-metadata/test-audio": "^0.1.0",
-    "@types/debug": "^4.1.13",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "5.1.2",
     "del-cli": "^8.0.1",
@@ -74,7 +73,7 @@
   },
   "dependencies": {
     "@tokenizer/range": "^0.15.0",
-    "debug": "^4.4.3",
+    "obug": "^3.0.0",
     "strtok3": "^10.8.0"
   },
   "packageManager": "yarn@4.19.0"
