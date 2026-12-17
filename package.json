@@ -75,7 +75,7 @@
   "dependencies": {
     "@tokenizer/range": "^1.0.0",
     "debug": "^4.4.3",
-    "strtok3": "^10.8.0"
+    "strtok3": "^10.9.0"
   },
   "packageManager": "yarn@4.19.0"
 }

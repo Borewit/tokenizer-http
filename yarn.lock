@@ -380,7 +380,7 @@ __metadata:
     debug: "npm:^4.4.3"
     del-cli: "npm:^8.0.1"
     music-metadata: "npm:^13.0.5"
-    strtok3: "npm:^10.8.0"
+    strtok3: "npm:^10.9.0"
     typescript: "npm:^7.0.2"
     vite: "npm:^8.4.2"
     vitest: "npm:5.1.2"
@@ -1400,6 +1400,15 @@ __metadata:
   dependencies:
     "@tokenizer/token": "npm:^1.0.0"
   checksum: 10c0/241d61c47e7506ddb41c45628bb122613e6c80bf1ceb2c24b4667d95c685bf7d798924bf96c4500e35647955a40864d1ceac74cf191c3100bc9d192034053aee
+  languageName: node
+  linkType: hard
+
+"strtok3@npm:^10.9.0":
+  version: 10.9.0
+  resolution: "strtok3@npm:10.9.0"
+  dependencies:
+    "@tokenizer/token": "npm:^0.3.0"
+  checksum: 10c0/938cf250cbc8485b9da4cfcecdf08f0a5b0d3369b5313860ef24dd47b240aad8aa74c1c433c3887bacb9c100b6e81625fc623ff887661e99ff0375944437a023
   languageName: node
   linkType: hard
 
