@@ -165,6 +165,34 @@ describe('makeTokenizer', () => {
     expect(server.requestsWith('GET')).toHaveLength(1);
     expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.subarray(50_000, 50_016));
   });
+
+  it('should send credentials added by a custom `fetch`', async () => {
+    await expect(makeTokenizer(server.url('/protected'))).rejects.toThrow('Unexpected HTTP response status=401');
+    server.requests.length = 0;
+
+    const tokenizer = await makeTokenizer(server.url('/protected'), undefined, {
+      fetch: (url, init) => fetch(url, { ...init, headers: { ...init.headers, Authorization: 'Bearer secret' } })
+    });
+
+    expect(await read(tokenizer, 50_000, 100)).toEqual(fileData.subarray(50_000, 50_100));
+    expect(server.requests.map(({ method, authorization }) => [method, authorization])).toEqual([
+      ['HEAD', 'Bearer secret'],
+      ['GET', 'Bearer secret']
+    ]);
+    expect(server.requests[1].range).toMatch(/^bytes=50000-/);
+  });
+
+  it('should abort a request sent by a custom `fetch`', async () => {
+    const abortController = new AbortController();
+    const tokenizer = await makeTokenizer(
+      server.url('/file'),
+      { abortSignal: abortController.signal },
+      { fetch: (url, init) => fetch(url, init) }
+    );
+    const pending = read(tokenizer, 50_000, 16);
+    abortController.abort();
+    await expect(pending).rejects.toThrow('This operation was aborted');
+  });
 });
 
 describe('HttpClient', () => {
