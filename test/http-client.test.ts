@@ -8,7 +8,10 @@ const redirectedUrl = 'https://cdn.example.com/track.mp3';
  */
 function stubFetch(status = 200): void {
   vi.stubGlobal('fetch', async () => {
-    const response = new Response(null, { status, headers: { 'Content-Length': '10', 'Content-Type': 'audio/mpeg' } });
+    const response = new Response(null, {
+      status,
+      headers: { 'Accept-Ranges': 'bytes', 'Content-Length': '10', 'Content-Type': 'audio/mpeg' }
+    });
     Object.defineProperty(response, 'url', { value: redirectedUrl });
     return response;
   });
@@ -31,6 +34,32 @@ describe('HttpClient', () => {
     const response = await client.getResponse('GET', [0, 3]);
     await response.discardBody?.();
     expect(cancelled).toBe(true);
+  });
+
+  it.each([
+    ['without a size', 200, 'Could not determine file-size from HTTP response'],
+    ['with an error status', 404, 'Unexpected HTTP response status=404']
+  ])('should release the body of a rejected response %s', async (_, status, message) => {
+    const cancel = vi.fn();
+    vi.stubGlobal('fetch', async () => new Response(new ReadableStream({ cancel }), { status }));
+    const client = new HttpClient('https://example.com/track.mp3');
+    await expect(client.getResponse('GET', [0, 3])).rejects.toThrow(message);
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it('should provide the URL and MIME-type when HEAD is answered without `Accept-Ranges`', async () => {
+    vi.stubGlobal('fetch', async () => {
+      const response = new Response(null, { headers: { 'Content-Length': '10', 'Content-Type': 'audio/mpeg' } });
+      Object.defineProperty(response, 'url', { value: redirectedUrl });
+      return response;
+    });
+    const client = new HttpClient('https://example.com/track.mp3');
+    expect(await client.getHeadInfo()).toEqual({
+      url: redirectedUrl,
+      size: 0,
+      mimeType: 'audio/mpeg',
+      acceptPartialRequests: false
+    });
   });
 
   describe('configuration', () => {

@@ -62,6 +62,15 @@ export class HttpClient implements IRangeRequestClient {
       }
       throw new Error(`Unexpected HTTP response status=${status}`);
     }
+    if (response.isRangeSupportUnknown()) {
+      // Without a size, the range support and the size are taken from a range request
+      return {
+        url: response.response.url,
+        size: 0,
+        mimeType: response.getContentType() ?? undefined,
+        acceptPartialRequests: false
+      };
+    }
     return response.toRangeRequestResponse();
   }
 
@@ -75,11 +84,17 @@ export class HttpClient implements IRangeRequestClient {
     }
 
     const response = new ResponseInfo(await this.request(method, this.resolvedUrl || this.url, headers));
-    if (response.response.ok) {
+    try {
+      if (!response.response.ok) {
+        throw new Error(`Unexpected HTTP response status=${response.response.status}`);
+      }
       this.updateResolvedUrl(response.response);
       return response.toRangeRequestResponse(range !== undefined);
+    } catch (error) {
+      // The body is not going to be read: release it, without hiding the error if that fails
+      response.response.body?.cancel().catch(() => undefined);
+      throw error;
     }
-    throw new Error(`Unexpected HTTP response status=${response.response.status}`);
   }
 
   public abort(): void {

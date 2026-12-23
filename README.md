@@ -108,6 +108,10 @@ The server needs to send the following headers:
 | [Access-Control-Allow-Headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Headers)   | "Content-Type, Range"           |
 | [Access-Control-Expose-Headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Expose-Headers) | "Content-Length, Content-Range" |
 
+The server also needs to support range requests.
+The header `Accept-Ranges: bytes` is optional: without it, an additional range request is sent to find out.
+To avoid that request in a browser, add `Accept-Ranges` to `Access-Control-Expose-Headers`.
+
 Example configuring Apache for streaming. Add the following to `.htaccess` in the folder sharing your audio tracks:
 ```
 Header set Access-Control-Allow-Origin "*"
