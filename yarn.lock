@@ -377,7 +377,7 @@ __metadata:
     "@types/node": "npm:^26.6.11"
     "@vitest/coverage-v8": "npm:5.1.2"
     del-cli: "npm:^8.0.1"
-    music-metadata: "npm:^13.0.5"
+    music-metadata: "npm:^13.6.2"
     obug: "npm:^3.0.0"
     strtok3: "npm:^10.9.0"
     typescript: "npm:^7.0.2"
@@ -693,25 +693,6 @@ __metadata:
   version: 3.0.0
   resolution: "chownr@npm:3.0.0"
   checksum: 10c0/43925b87700f7e3893296c8e9c56cc58f926411cce3a6e5898136daaf08f08b9a8eb76d37d3267e707d0dcc17aed2e2ebdf5848c0c3ce95cf910a919935c1b10
-  languageName: node
-  linkType: hard
-
-"content-type@npm:^3.1.1":
-  version: 3.1.1
-  resolution: "content-type@npm:3.1.1"
-  checksum: 10c0/a9ff3f2afac5aae1356f545e19fc0d6dca644ee3bf694b788f178185954bfe46ba51ca309950e40e07681290da0b7934652fdb5b7fa4ec1e7d43cb71bd703e1f
-  languageName: node
-  linkType: hard
-
-"debug@npm:^4.4.3":
-  version: 4.4.3
-  resolution: "debug@npm:4.4.3"
-  dependencies:
-    ms: "npm:^2.1.3"
-  peerDependenciesMeta:
-    supports-color:
-      optional: true
-  checksum: 10c0/d79136ec6c83ecbefd0f6a5593da6a9c91ec4d7ddc4b54c883d6e71ec9accb5f67a1a5e96d00a328196b5b5c86d365e98d8a3a70856aaf16b4e7b1985e67f5a6
   languageName: node
   linkType: hard
 
@@ -1133,26 +1114,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ms@npm:^2.1.3":
-  version: 2.1.3
-  resolution: "ms@npm:2.1.3"
-  checksum: 10c0/d924b57e7312b3b63ad21fc5b3dc0af5e78d61a1fc7cfb5457edaf26326bf62be5307cc87ffb6862ef1c2b33b0233cdb5d4f01c4c958cc0d660948b65a287a48
-  languageName: node
-  linkType: hard
-
-"music-metadata@npm:^13.0.5":
-  version: 13.0.5
-  resolution: "music-metadata@npm:13.0.5"
+"music-metadata@npm:^13.6.2":
+  version: 13.6.2
+  resolution: "music-metadata@npm:13.6.2"
   dependencies:
     "@borewit/text-codec": "npm:^0.2.3"
-    "@tokenizer/token": "npm:^0.3.0"
-    content-type: "npm:^3.1.1"
-    debug: "npm:^4.4.3"
+    "@tokenizer/token": "npm:^1.0.0"
     media-typer: "npm:^2.0.0"
-    strtok3: "npm:^10.8.0"
-    token-types: "npm:^6.1.2"
+    obug: "npm:^3.0.0"
+    strtok3: "npm:^10.10.1"
+    token-types: "npm:^6.2.1"
     win-guid: "npm:^0.2.1"
-  checksum: 10c0/967080d6f1ddc609f45960b1a52539f34d883656b5106bbd6e61bf757dc7b0a5413268983107a82ca30662583a9f39a5a242c41cd1beaa2015d20cd215add6c4
+  checksum: 10c0/1890865c13b46543cdc4694b5e9cd4cc71dd822799179fee1a816352b56f86834a4c75f9050d5df36b7cb54469db14acf1e3fd54d5dac4454446467f20888751
   languageName: node
   linkType: hard
 
@@ -1377,7 +1350,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"strtok3@npm:^10.8.0":
+"strtok3@npm:^10.10.1":
   version: 10.10.1
   resolution: "strtok3@npm:10.10.1"
   dependencies:
@@ -1448,14 +1421,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"token-types@npm:^6.1.2":
-  version: 6.2.0
-  resolution: "token-types@npm:6.2.0"
+"token-types@npm:^6.2.1":
+  version: 6.2.1
+  resolution: "token-types@npm:6.2.1"
   dependencies:
     "@borewit/text-codec": "npm:^0.2.3"
-    "@tokenizer/token": "npm:^0.3.0"
+    "@tokenizer/token": "npm:^1.0.0"
     ieee754: "npm:^1.2.1"
-  checksum: 10c0/9aea20c6e59afc0cb527f6ad78aeff3bf34b8c604f4d33320269fe12e66edf84afed99cd9c3aba0221378f5a6ac7b54af825873d5dd4f492e10cf562f2d96e86
+  checksum: 10c0/a23c68c4553e9122a8efb93e2755155df57e68acf6b4d78e7bad1d367220df5f3a50e7eb1cb601f3b8f844cb451a1ee15332309727e888d61f22c9da8cabcc99
   languageName: node
   linkType: hard
 
