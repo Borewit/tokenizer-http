@@ -1,6 +1,6 @@
 {
   "name": "@tokenizer/http",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "HTTP tokenizer for Node.js and browser",
   "type": "module",
   "exports": {
