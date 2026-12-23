@@ -25,6 +25,13 @@ export class ResponseInfo {
     return value !== null && value.trim().toLowerCase() === 'bytes';
   }
 
+  /**
+   * @return `true` if the header `Accept-Ranges` is missing or unclear; it is optional, also with range support
+   */
+  public isRangeSupportUnknown(): boolean {
+    return !this.acceptRanges() && this.getAcceptRangesHeaderValue()?.trim().toLowerCase() !== 'none';
+  }
+
   private getContentRange(): IContentRangeType | undefined {
     const contentRange = this.response.headers.get('Content-Range');
     if (!contentRange) {
@@ -42,13 +49,15 @@ export class ResponseInfo {
     if (typeof size !== 'number') {
       throw new Error('Could not determine file-size from HTTP response');
     }
+    // A partial response proves range support, whatever the header `Accept-Ranges` says
+    const isPartial = this.response.status === 206 && contentRange?.firstBytePosition !== undefined;
     // Release the response without downloading its body
     const discardBody = async () => this.response.body?.cancel();
     return {
       url: this.response.url,
       size,
       mimeType: this.getContentType() ?? undefined,
-      acceptPartialRequests: this.acceptRanges(),
+      acceptPartialRequests: isPartial || this.acceptRanges(),
       contentRange,
       arrayBuffer: async () => {
         if (rangeRequested && this.response.status !== 206) {

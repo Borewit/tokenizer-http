@@ -106,7 +106,36 @@ describe('makeTokenizer', () => {
   });
 
   it('should reject a server which does not support range requests', async () => {
-    await expect(makeTokenizer(server.url('/no-range'))).rejects.toThrow('Server does not accept partial requests');
+    await expect(makeTokenizer(server.url('/no-range'))).rejects.toThrow('Failed to resolve content range (file size)');
+  });
+
+  it('should ask for a range, when HEAD is answered without `Accept-Ranges`', async () => {
+    const tokenizer = await makeTokenizer(server.url('/no-accept-ranges'));
+
+    expect(tokenizer.fileInfo.size).toBe(fileSize);
+    expect(tokenizer.fileInfo.mimeType).toBe('audio/mpeg');
+    expect(server.requests.map(({ method, range }) => [method, range])).toEqual([
+      ['HEAD', undefined],
+      ['GET', 'bytes=0-4095']
+    ]);
+    expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.subarray(50_000, 50_016));
+  });
+
+  it.each(['/no-accept-ranges', '/accept-ranges-none'])(
+    'should take a partial response as proof of range support (%s)',
+    async path => {
+      const tokenizer = await makeTokenizer(server.url(path), { avoidHeadRequests: true });
+
+      expect(tokenizer.fileInfo.size).toBe(fileSize);
+      expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.subarray(50_000, 50_016));
+    }
+  );
+
+  it('should reject without asking for a range, when HEAD is answered with `Accept-Ranges: none`', async () => {
+    await expect(makeTokenizer(server.url('/accept-ranges-none'))).rejects.toThrow(
+      'Server does not accept partial requests'
+    );
+    expect(server.requestsWith('GET')).toHaveLength(0);
   });
 
   it('should not send a request, when the abort signal is already aborted', async () => {

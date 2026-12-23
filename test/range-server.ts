@@ -14,6 +14,8 @@ export interface RecordedRequest {
  * - `/file`: supports HEAD, GET and range requests
  * - `/redirect`: redirects to `/file`
  * - `/protected`: as `/file`, but answers 401 without the header `Authorization: Bearer secret`
+ * - `/no-accept-ranges`: as `/file`, but without the header `Accept-Ranges`
+ * - `/accept-ranges-none`: as `/file`, but answers HEAD with `Accept-Ranges: none`
  * - `/no-range`: ignores the `Range` header and does not announce range support
  * - `/head-status/<status>`: answers HEAD with the given error status, other methods as `/file`
  * - `/ignored-range`: announces range support, but ignores the `Range` header
@@ -80,6 +82,12 @@ export class RangeServer {
           this.send(response, method, 401, {}, new Uint8Array(0));
         }
         return;
+      case '/no-accept-ranges':
+        this.sendFile(method, range, response, {});
+        return;
+      case '/accept-ranges-none':
+        this.sendFile(method, range, response, { 'Accept-Ranges': 'none' });
+        return;
       case '/no-range':
         this.send(response, method, 200, {}, this.data);
         return;
@@ -107,10 +115,15 @@ export class RangeServer {
     }
   }
 
-  private sendFile(method: string, range: string | undefined, response: ServerResponse): void {
+  private sendFile(
+    method: string,
+    range: string | undefined,
+    response: ServerResponse,
+    acceptRanges: Record<string, string> = { 'Accept-Ranges': 'bytes' }
+  ): void {
     const match = range ? /^bytes=(\d+)-(\d+)$/.exec(range) : null;
     if (!match) {
-      this.send(response, method, 200, { 'Accept-Ranges': 'bytes' }, this.data);
+      this.send(response, method, 200, acceptRanges, this.data);
       return;
     }
     const first = Number.parseInt(match[1], 10);
@@ -123,7 +136,7 @@ export class RangeServer {
       response,
       method,
       206,
-      { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${first}-${last}/${this.data.length}` },
+      { ...acceptRanges, 'Content-Range': `bytes ${first}-${last}/${this.data.length}` },
       this.data.subarray(first, last + 1)
     );
   }
