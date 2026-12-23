@@ -1,63 +1,51 @@
-# Release Drafter v7.10.0 configuration
+# Release Drafter template
 # Ref: https://github.com/release-drafter/release-drafter/tree/v7.10.0#configuration-options
 
-name-template: "v$RESOLVED_VERSION"
-tag-template: "v$RESOLVED_VERSION"
-tag-prefix: v
+name-template: 'v$RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
 categories:
-  # Infrastructure and development-only updates stay out of release notes.
+  - title: ⚠️ API Changes
+    semver-increment: major
+    when:
+      label: API change
+  - title: ✨ Enhancements
+    semver-increment: minor
+    when:
+      label: enhancement
+  # All other changelog categories default to a patch increment.
+  - title: 🚀 Improvements
+    when:
+      label: improvement
+  - title: 🔒 Security
+    when:
+      label: security
+  - title: 🐛 Bug Fixes
+    when:
+      label: bug
+  - title: 📚 Documentation
+    when:
+      label: documentation
+  - title: 📦 Dependencies
+    when:
+      label: dependencies
+  - title: 🛠️ Under the hood
+    when:
+      label: technical debt
   - type: pre-exclude
     when:
       labels:
         - DevOps
         - dev-dependencies
-  - title: ⚠️ API Changes
-    exclusive: true
-    semver-increment: major
-    when:
-      label: API change
-  - title: ✨ Enhancements
-    exclusive: true
-    semver-increment: minor
-    when:
-      label: enhancement
-  - title: 🚀 Improvements
-    exclusive: true
-    when:
-      label: improvement
-  - title: 🔒 Security
-    exclusive: true
-    when:
-      labels:
-        - security
-        - vulnerability
-  - title: 🐛 Bug Fixes
-    exclusive: true
-    when:
-      label: bug
-  - title: 📚 Documentation
-    exclusive: true
-    when:
-      label: documentation
-  - title: 📦 Dependencies
-    exclusive: true
-    when:
-      label: dependencies
-  - title: 🛠️ Under the hood
-    exclusive: true
-    when:
-      label: technical debt
-  # Unlabeled changes still receive a patch version.
+        - internal
+  # Keep a patch fallback for changes without a category label.
   - type: version-resolver
     semver-increment: patch
-change-template: "- $TITLE @$AUTHOR (#$NUMBER)"
-change-title-escapes: '\<*_&'
+change-template: '- $TITLE @$AUTHOR (#$NUMBER)'
+change-title-escapes: '\<*_&' # You can add # and @ to disable mentions, and add ` to disable code blocks.
 template: |
   ## Changes
 
   $CHANGES
-
-  [Full Changelog](https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG)
 
   ## 📦 NPM release
   NPM release: [@tokenizer/http@$RESOLVED_VERSION](https://www.npmjs.com/package/@tokenizer/http/v/$RESOLVED_VERSION)
