@@ -46,6 +46,7 @@ Tokenizer options, see [@tokenizer/range](https://github.com/Borewit/tokenizer-r
 HTTP client options:
 
 * `resolveUrl`, `boolean`, default value is `false`. Send the requests following the first one directly to the URL the first request was redirected to.
+* `fetch`, `(url, init) => Promise<Response>`, default is the global `fetch`. Sends the requests, to add headers or to use a proxy for example. Pass on `init`, which has the `method`, the `headers` as a plain object, and the `signal`.
 
 ### Example
 
@@ -59,6 +60,42 @@ const httpTokenizer = await makeTokenizer(audioTrackUrl, { abortSignal: AbortSig
 const metadata = await parseFromTokenizer(httpTokenizer);
 console.log('metadata:', metadata);
 ```
+
+### Authentication and WebDAV
+
+Use the `fetch` option to send credentials with each request.
+This also reads files from a WebDAV server, such as Nextcloud:
+
+```js
+import { makeTokenizer } from '@tokenizer/http';
+
+const fileUrl = 'https://dav.example.com/music/track.flac';
+const authorization = `Basic ${btoa(`${username}:${password}`)}`;
+
+const tokenizer = await makeTokenizer(fileUrl, undefined, {
+  fetch: (url, init) => {
+    // Only send the credentials to the server they are meant for
+    if (new URL(url).origin !== new URL(fileUrl).origin) {
+      return fetch(url, init);
+    }
+    return fetch(url, { ...init, headers: { ...init.headers, Authorization: authorization } });
+  }
+});
+```
+
+`btoa` encodes characters as Latin-1, while most servers expect UTF-8.
+If the user name or password has characters outside ASCII, such as `é`, encode them as UTF-8 first:
+
+```js
+const credentials = new TextEncoder().encode(`${username}:${password}`);
+const authorization = `Basic ${btoa(String.fromCharCode(...credentials))}`;
+```
+
+If the server redirects to another origin, `fetch` does not send the `Authorization` header there.
+With `resolveUrl` enabled, the next requests go directly to the other origin, and `url` is that address.
+The example therefore compares the origin of `url` before adding the credentials, to not send them to another server.
+
+In a browser, the server also has to allow the `Authorization` header with `Access-Control-Allow-Headers`.
 
 ## Server requirements
 

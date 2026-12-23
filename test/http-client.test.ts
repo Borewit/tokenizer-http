@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HttpClient } from '../lib/index.js';
+import { HttpClient, type HttpFetch } from '../lib/index.js';
 
 const redirectedUrl = 'https://cdn.example.com/track.mp3';
 
@@ -61,6 +61,80 @@ describe('HttpClient', () => {
       const client = new HttpClient('https://example.com/b.mp3');
       await client.getHeadInfo();
       expect(client.resolvedUrl).toBeUndefined();
+    });
+  });
+
+  describe('custom `fetch`', () => {
+    it('should send every request with the custom function', async () => {
+      const globalFetch = vi.fn();
+      vi.stubGlobal('fetch', globalFetch);
+      const customFetch = vi.fn<HttpFetch>(
+        async () => new Response('abcd', { status: 206, headers: { 'Content-Range': 'bytes 2-5/10' } })
+      );
+      const client = new HttpClient('https://example.com/track.mp3', { fetch: customFetch });
+      await client.getHeadInfo();
+      await client.getResponse('GET', [2, 5]);
+
+      const signal = expect.any(AbortSignal);
+      expect(customFetch.mock.calls).toEqual([
+        ['https://example.com/track.mp3', { method: 'HEAD', headers: {}, signal }],
+        ['https://example.com/track.mp3', { method: 'GET', headers: { Range: 'bytes=2-5' }, signal }]
+      ]);
+      expect(globalFetch).not.toHaveBeenCalled();
+    });
+
+    it('should call the custom function without `this`', async () => {
+      let receiver: unknown = 'not called';
+      const client = new HttpClient('https://example.com/track.mp3', {
+        async fetch(this: unknown) {
+          receiver = this;
+          return new Response(null, { headers: { 'Content-Length': '10' } });
+        }
+      });
+      await client.getHeadInfo();
+      expect(receiver).toBeUndefined();
+    });
+
+    it('should use the global `fetch` when the option is `undefined`', async () => {
+      stubFetch();
+      const client = new HttpClient('https://example.com/track.mp3', { fetch: undefined });
+      expect((await client.getHeadInfo()).size).toBe(10);
+    });
+
+    it('should pass the resolved URL to the custom function', async () => {
+      const urls: string[] = [];
+      const client = new HttpClient('https://example.com/track.mp3', {
+        resolveUrl: true,
+        fetch: async url => {
+          urls.push(url);
+          const response = new Response(null, { headers: { 'Content-Length': '10' } });
+          Object.defineProperty(response, 'url', { value: redirectedUrl });
+          return response;
+        }
+      });
+      await client.getHeadInfo();
+      await client.getResponse('GET');
+      expect(urls).toEqual(['https://example.com/track.mp3', redirectedUrl]);
+    });
+
+    it.each(['HEAD', 'GET'])('should keep the resolved URL when a %s response has no URL', async method => {
+      const urls: string[] = [];
+      const client = new HttpClient('https://example.com/track.mp3', {
+        resolveUrl: true,
+        fetch: async url => {
+          urls.push(url);
+          const response = new Response(null, { headers: { 'Content-Length': '10' } });
+          if (urls.length === 1) {
+            Object.defineProperty(response, 'url', { value: redirectedUrl });
+          }
+          return response;
+        }
+      });
+      await client.getResponse('GET');
+      await (method === 'HEAD' ? client.getHeadInfo() : client.getResponse('GET'));
+      expect(client.resolvedUrl).toBe(redirectedUrl);
+      await client.getResponse('GET');
+      expect(urls.at(-1)).toBe(redirectedUrl);
     });
   });
 });

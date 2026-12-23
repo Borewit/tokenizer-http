@@ -5,6 +5,7 @@ export interface RecordedRequest {
   method: string;
   path: string;
   range?: string;
+  authorization?: string;
 }
 
 /**
@@ -12,6 +13,7 @@ export interface RecordedRequest {
  *
  * - `/file`: supports HEAD, GET and range requests
  * - `/redirect`: redirects to `/file`
+ * - `/protected`: as `/file`, but answers 401 without the header `Authorization: Bearer secret`
  * - `/no-range`: ignores the `Range` header and does not announce range support
  * - `/head-status/<status>`: answers HEAD with the given error status, other methods as `/file`
  * - `/ignored-range`: announces range support, but ignores the `Range` header
@@ -61,7 +63,8 @@ export class RangeServer {
     const method = request.method ?? 'GET';
     const path = request.url ?? '/';
     const range = request.headers.range;
-    this.requests.push({ method, path, range });
+    const authorization = request.headers.authorization;
+    this.requests.push({ method, path, range, authorization });
 
     switch (path) {
       case '/redirect':
@@ -69,6 +72,13 @@ export class RangeServer {
         return;
       case '/file':
         this.sendFile(method, range, response);
+        return;
+      case '/protected':
+        if (authorization === 'Bearer secret') {
+          this.sendFile(method, range, response);
+        } else {
+          this.send(response, method, 401, {}, new Uint8Array(0));
+        }
         return;
       case '/no-range':
         this.send(response, method, 200, {}, this.data);

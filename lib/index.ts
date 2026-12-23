@@ -2,7 +2,7 @@ import * as rangeTokenizer from '@tokenizer/range';
 import type { IRandomAccessTokenizer } from 'strtok3';
 import { HttpClient, type HttpClientConfig } from './http-client.js';
 
-export { HttpClient, HttpClientConfig } from './http-client.js';
+export { HttpClient, HttpClientConfig, HttpFetch, HttpRequestInit } from './http-client.js';
 
 /**
  * Create and initialize the HTTP tokenizer
