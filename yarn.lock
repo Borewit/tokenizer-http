@@ -1394,7 +1394,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"strtok3@npm:^10.8.0, strtok3@npm:^10.9.0":
+"strtok3@npm:^10.8.0":
   version: 10.10.1
   resolution: "strtok3@npm:10.10.1"
   dependencies:
