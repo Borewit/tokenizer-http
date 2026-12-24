@@ -127,7 +127,27 @@ curl -v -L --header "range: bytes=1-8" http://localhost:8080/bbb/test
 
 ## Dependencies
 
-![dependency graph](https://i.imgur.com/35dN4si.png)
+```mermaid
+graph TD;
+    H("@tokenizer/http")-->R("@tokenizer/range")
+    H-->S(strtok3)
+    H-->O(obug)
+    R-->S
+    R-->O
+    S-->TO("@tokenizer/token")
+    style H fill:#FAA,stroke:#A44,color:#000
+    style O fill:#CCC,stroke:#888,color:#000
+```
+
+Direct dependencies and their roles (see [package.json](package.json) for versions):
+
+| Dependency | Role |
+| --- | --- |
+| [@tokenizer/range](https://github.com/Borewit/tokenizer-range) | Random access, by requesting and caching ranges of the file. |
+| [strtok3](https://github.com/Borewit/strtok3) | Tokenizer interfaces. |
+| [obug](https://github.com/sxzz/obug) | Debug logging. |
+
+Requests are sent with the global `fetch`, or with your own `fetch` function.
 
 ## Licence
 
