@@ -132,12 +132,16 @@ graph TD;
     H("@tokenizer/http")-->R("@tokenizer/range")
     H-->S(strtok3)
     H-->O(obug)
+    S3("@tokenizer/s3")-->R
+    S3-->S
     R-->S
     R-->O
     S-->TO("@tokenizer/token")
     style H fill:#FAA,stroke:#A44,color:#000
     style O fill:#CCC,stroke:#888,color:#000
 ```
+
+[@tokenizer/s3](https://github.com/Borewit/tokenizer-s3) is not a dependency: it reads files from S3, based on the same `@tokenizer/range`.
 
 Direct dependencies and their roles (see [package.json](package.json) for versions):
 
