@@ -42,8 +42,9 @@ export class ResponseInfo {
 
   /**
    * @param rangeRequested - Set if a range was requested, the body is then only read from a partial (206) response
+   * @return Response which always has the file size
    */
-  public toRangeRequestResponse(rangeRequested = false): IRangeRequestResponse {
+  public toRangeRequestResponse(rangeRequested = false): IRangeRequestResponse & { size: number } {
     const contentRange = this.getContentRange();
     const size = contentRange ? contentRange.instanceLength : this.getContentLength();
     if (typeof size !== 'number') {
