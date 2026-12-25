@@ -131,11 +131,20 @@ describe('makeTokenizer', () => {
     }
   );
 
-  it('should reject without asking for a range, when HEAD is answered with `Accept-Ranges: none`', async () => {
-    await expect(makeTokenizer(server.url('/accept-ranges-none'))).rejects.toThrow(
-      'Server does not accept partial requests'
-    );
-    expect(server.requestsWith('GET')).toHaveLength(0);
+  it.each(['/accept-ranges-none', '/accept-ranges-none-twice'])(
+    'should reject without asking for a range, when HEAD is answered with `Accept-Ranges: none` (%s)',
+    async path => {
+      await expect(makeTokenizer(server.url(path))).rejects.toThrow('Server does not accept partial requests');
+      expect(server.requestsWith('GET')).toHaveLength(0);
+    }
+  );
+
+  it('should not ask for a range, when HEAD is answered with `Accept-Ranges: bytes` twice', async () => {
+    const tokenizer = await makeTokenizer(server.url('/accept-ranges-bytes-twice'));
+
+    expect(tokenizer.fileInfo.size).toBe(fileSize);
+    expect(server.requests.map(({ method }) => method)).toEqual(['HEAD']);
+    expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.subarray(50_000, 50_016));
   });
 
   it('should not send a request, when the abort signal is already aborted', async () => {
