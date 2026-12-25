@@ -20,16 +20,24 @@ export class ResponseInfo {
     return this.response.headers.get('Content-Type');
   }
 
+  /**
+   * @return Entries of the header `Accept-Ranges`, which is a list; `fetch` also combines a repeated header to a list
+   */
+  private getAcceptedRanges(): string[] {
+    const entries = this.getAcceptRangesHeaderValue()?.split(',') ?? [];
+    return entries.map(entry => entry.trim().toLowerCase()).filter(entry => entry !== '');
+  }
+
   public acceptRanges() {
-    const value = this.getAcceptRangesHeaderValue();
-    return value !== null && value.trim().toLowerCase() === 'bytes';
+    return this.getAcceptedRanges().includes('bytes');
   }
 
   /**
    * @return `true` if the header `Accept-Ranges` is missing or unclear; it is optional, also with range support
    */
   public isRangeSupportUnknown(): boolean {
-    return !this.acceptRanges() && this.getAcceptRangesHeaderValue()?.trim().toLowerCase() !== 'none';
+    const ranges = this.getAcceptedRanges();
+    return !ranges.includes('bytes') && (ranges.length === 0 || ranges.some(range => range !== 'none'));
   }
 
   private getContentRange(): IContentRangeType | undefined {

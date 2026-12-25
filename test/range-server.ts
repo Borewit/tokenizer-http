@@ -16,6 +16,8 @@ export interface RecordedRequest {
  * - `/protected`: as `/file`, but answers 401 without the header `Authorization: Bearer secret`
  * - `/no-accept-ranges`: as `/file`, but without the header `Accept-Ranges`
  * - `/accept-ranges-none`: as `/file`, but answers HEAD with `Accept-Ranges: none`
+ * - `/accept-ranges-bytes-twice`: as `/file`, but sends the header `Accept-Ranges: bytes` twice
+ * - `/accept-ranges-none-twice`: as `/file`, but answers HEAD with the header `Accept-Ranges: none` twice
  * - `/no-range`: ignores the `Range` header and does not announce range support
  * - `/head-status/<status>`: answers HEAD with the given error status, other methods as `/file`
  * - `/ignored-range`: announces range support, but ignores the `Range` header
@@ -88,6 +90,12 @@ export class RangeServer {
       case '/accept-ranges-none':
         this.sendFile(method, range, response, { 'Accept-Ranges': 'none' });
         return;
+      case '/accept-ranges-bytes-twice':
+        this.sendFile(method, range, response, { 'Accept-Ranges': ['bytes', 'bytes'] });
+        return;
+      case '/accept-ranges-none-twice':
+        this.sendFile(method, range, response, { 'Accept-Ranges': ['none', 'none'] });
+        return;
       case '/no-range':
         this.send(response, method, 200, {}, this.data);
         return;
@@ -119,7 +127,7 @@ export class RangeServer {
     method: string,
     range: string | undefined,
     response: ServerResponse,
-    acceptRanges: Record<string, string> = { 'Accept-Ranges': 'bytes' }
+    acceptRanges: Record<string, string | string[]> = { 'Accept-Ranges': 'bytes' }
   ): void {
     const match = range ? /^bytes=(\d+)-(\d+)$/.exec(range) : null;
     if (!match) {
@@ -145,7 +153,7 @@ export class RangeServer {
     response: ServerResponse,
     method: string,
     status: number,
-    headers: Record<string, string>,
+    headers: Record<string, string | string[]>,
     body: Uint8Array
   ): void {
     response.writeHead(status, { 'Content-Type': this.contentType, 'Content-Length': body.length, ...headers });
