@@ -49,12 +49,20 @@ export class ResponseInfo {
   }
 
   /**
+   * @return File size, or `undefined` if the server did not send it
+   */
+  public getSize(): number | undefined {
+    const contentRange = this.getContentRange();
+    return contentRange ? contentRange.instanceLength : this.getContentLength();
+  }
+
+  /**
    * @param rangeRequested - Set if a range was requested, the body is then only read from a partial (206) response
    * @return Response which always has the file size
    */
   public toRangeRequestResponse(rangeRequested = false): IRangeRequestResponse & { size: number } {
     const contentRange = this.getContentRange();
-    const size = contentRange ? contentRange.instanceLength : this.getContentLength();
+    const size = this.getSize();
     if (typeof size !== 'number') {
       throw new Error('Could not determine file-size from HTTP response');
     }

@@ -18,6 +18,7 @@ export interface RecordedRequest {
  * - `/accept-ranges-none`: as `/file`, but answers HEAD with `Accept-Ranges: none`
  * - `/accept-ranges-bytes-twice`: as `/file`, but sends the header `Accept-Ranges: bytes` twice
  * - `/accept-ranges-none-twice`: as `/file`, but answers HEAD with the header `Accept-Ranges: none` twice
+ * - `/head-without-size/<value>`: as `/file`, but answers HEAD with `Accept-Ranges: <value>` and without `Content-Length`
  * - `/no-range`: ignores the `Range` header and does not announce range support
  * - `/head-status/<status>`: answers HEAD with the given error status, other methods as `/file`
  * - `/ignored-range`: announces range support, but ignores the `Range` header
@@ -103,6 +104,15 @@ export class RangeServer {
         this.send(response, method, 200, { 'Accept-Ranges': 'bytes' }, this.data);
         return;
       default: {
+        const headWithoutSize = /^\/head-without-size\/(.+)$/.exec(path);
+        if (headWithoutSize) {
+          if (method === 'HEAD') {
+            response.writeHead(200, { 'Accept-Ranges': decodeURIComponent(headWithoutSize[1]) }).end();
+          } else {
+            this.sendFile(method, range, response);
+          }
+          return;
+        }
         const headStatus = /^\/head-status\/(\d{3})$/.exec(path);
         if (headStatus) {
           if (method === 'HEAD') {
