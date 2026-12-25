@@ -150,6 +150,13 @@ describe('makeTokenizer', () => {
     }
   );
 
+  it('should not ask for a range, when HEAD is answered with `Accept-Ranges: none` and without a size', async () => {
+    await expect(makeTokenizer(server.url('/head-without-size/none'))).rejects.toThrow(
+      'Could not determine file-size from HTTP response'
+    );
+    expect(server.requestsWith('GET')).toHaveLength(0);
+  });
+
   it('should not ask for a range, when HEAD is answered with `Accept-Ranges: bytes` twice', async () => {
     const tokenizer = await makeTokenizer(server.url('/accept-ranges-bytes-twice'));
 

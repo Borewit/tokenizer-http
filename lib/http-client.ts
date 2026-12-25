@@ -62,7 +62,7 @@ export class HttpClient implements IRangeRequestClient {
       }
       throw new Error(`Unexpected HTTP response status=${status}`);
     }
-    if (response.isRangeSupportUnknown() || response.getSize() === undefined) {
+    if (response.isRangeSupportUnknown() || (response.acceptRanges() && response.getSize() === undefined)) {
       // Without a size, the range support and the size are taken from a range request
       return {
         url: response.response.url,
