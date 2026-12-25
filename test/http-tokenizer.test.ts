@@ -139,6 +139,17 @@ describe('makeTokenizer', () => {
     }
   );
 
+  it.each(['bytes', 'bytes, bytes'])(
+    'should ask for a range, when HEAD is answered with `Accept-Ranges: %s` and without a size',
+    async acceptRanges => {
+      const tokenizer = await makeTokenizer(server.url(`/head-without-size/${encodeURIComponent(acceptRanges)}`));
+
+      expect(tokenizer.fileInfo.size).toBe(fileSize);
+      expect(server.requests.map(({ method }) => method)).toEqual(['HEAD', 'GET']);
+      expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.subarray(50_000, 50_016));
+    }
+  );
+
   it('should not ask for a range, when HEAD is answered with `Accept-Ranges: bytes` twice', async () => {
     const tokenizer = await makeTokenizer(server.url('/accept-ranges-bytes-twice'));
 
