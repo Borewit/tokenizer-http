@@ -19,6 +19,8 @@ export interface RecordedRequest {
  * - `/accept-ranges-bytes-twice`: as `/file`, but sends the header `Accept-Ranges: bytes` twice
  * - `/accept-ranges-none-twice`: as `/file`, but answers HEAD with the header `Accept-Ranges: none` twice
  * - `/compressible`: as `/file`, but answers HEAD with the size of a compressed file if the client accepts that
+ * - `/capped-head`: as `/partial-head`, but answers HEAD with a range of the first 1000 bytes only
+ * - `/compressed-none`: answers HEAD with the size of a compressed file and `Accept-Ranges: none`
  * - `/compressed-head`: answers HEAD with the size of a compressed file, and ranges as `/no-content-range`
  * - `/head-without-size/<value>`: as `/file`, but answers HEAD with `Accept-Ranges: <value>` and without `Content-Length`
  * - `/no-content-range`: answers HEAD as `/file`, other methods as `/file`, but without the header `Content-Range`, as seen by a browser if it is not exposed
@@ -134,9 +136,14 @@ export class RangeServer {
         }
         this.sendFile(method, range, response);
         return;
+      case '/compressed-none':
+        this.sendCompressedHead(response, 'none');
+        return;
+      case '/capped-head':
       case '/partial-head':
         if (method === 'HEAD' && range === 'bytes=0-') {
-          this.sendFile(method, `bytes=0-${this.data.length - 1}`, response, {});
+          const last = path === '/capped-head' ? 999 : this.data.length - 1;
+          this.sendFile(method, `bytes=0-${last}`, response, {});
           return;
         }
         this.sendFile(method, range, response, {});
@@ -219,8 +226,10 @@ export class RangeServer {
     );
   }
 
-  private sendCompressedHead(response: ServerResponse): void {
-    response.writeHead(200, { 'Accept-Ranges': 'bytes', 'Content-Encoding': 'gzip', 'Content-Length': 5000 }).end();
+  private sendCompressedHead(response: ServerResponse, acceptRanges = 'bytes'): void {
+    response
+      .writeHead(200, { 'Accept-Ranges': acceptRanges, 'Content-Encoding': 'gzip', 'Content-Length': 5000 })
+      .end();
   }
 
   private sendPartial(path: string, range: string | undefined, response: ServerResponse): void {
