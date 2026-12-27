@@ -22,6 +22,19 @@ function assertWithinFile(lastBytePosition: number, fileSize: number): void {
   }
 }
 
+/**
+ * @return Last byte position of a partial response without `Content-Range`
+ * @throws Error if the response is longer than the range requested, or does not fit the file
+ */
+function getLastBytePosition(length: number, [first, last]: [number, number], fileSize: number): number {
+  const lastBytePosition = first + length - 1;
+  if (lastBytePosition > last) {
+    throw new Error(`Partial response of ${length} bytes exceeds the range requested`);
+  }
+  assertWithinFile(lastBytePosition, fileSize);
+  return lastBytePosition;
+}
+
 export class ResponseInfo {
   constructor(
     public response: Response,
@@ -90,12 +103,11 @@ export class ResponseInfo {
       // The last byte is unknown until the body is read
       return { firstBytePosition, instanceLength: fileSize };
     }
-    const lastBytePosition = firstBytePosition + length - 1;
-    if (lastBytePosition > range[1]) {
-      throw new Error(`Partial response of ${length} bytes exceeds the range requested`);
-    }
-    assertWithinFile(lastBytePosition, fileSize);
-    return { firstBytePosition, lastBytePosition, instanceLength: fileSize };
+    return {
+      firstBytePosition,
+      lastBytePosition: getLastBytePosition(length, range, fileSize),
+      instanceLength: fileSize
+    };
   }
 
   /**
@@ -132,7 +144,13 @@ export class ResponseInfo {
           await discardBody();
           throw new Error(`Server did not respond with the requested range, HTTP status=${this.response.status}`);
         }
-        return new Uint8Array(await this.response.arrayBuffer());
+        const data = new Uint8Array(await this.response.arrayBuffer());
+        const { range } = this.requested;
+        if (range && contentRange && contentRange.lastBytePosition === undefined) {
+          // The length was unknown until now: check it, as the offset of a longer body is not certain
+          getLastBytePosition(data.byteLength, range, size);
+        }
+        return data;
       },
       discardBody
     };
