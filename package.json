@@ -58,7 +58,7 @@
     "test:integration": "vitest run test/integration",
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "test-coverage": "vitest run --coverage --exclude 'test/integration/**'",
-    "update-biome": "yarn add -D --exact @biomejs/biome && npx @biomejs/biome migrate --write",
+    "update:biome": "yarn add -D --exact @biomejs/biome && npx @biomejs/biome migrate --write",
     "deps:refresh": "yarn up -R '**' && yarn dedupe"
   },
   "devDependencies": {
