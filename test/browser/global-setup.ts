@@ -27,6 +27,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
   });
   const hidden = new RangeServer(fileData, 'audio/mpeg', allowOrigin);
   await Promise.all([exposed.start(), hidden.start()]);
+  exposed.redirectTarget = hidden.url('/file');
   project.provide('exposed', exposed.origin);
   project.provide('hidden', hidden.origin);
   return async () => {

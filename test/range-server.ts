@@ -26,13 +26,14 @@ export interface RecordedRequest {
  * - `/no-range`: ignores the `Range` header and does not announce range support
  * - `/head-status/<status>`: answers HEAD with the given error status, other methods as `/file`
  * - `/ignored-range`: announces range support, but ignores the `Range` header
- * - `/redirect-to/<url>`: redirects to the given URL
+ * - `/redirect-to-other`: redirects to `redirectTarget`, a URL of another server for example
  * - `/requests`: returns the requests recorded since the last time, for a test running in a browser
  * - any other path: 404
  */
 export class RangeServer {
   public readonly requests: RecordedRequest[] = [];
   public origin = '';
+  public redirectTarget = '/file';
 
   private readonly server: Server = createServer((request, response) => {
     this.handle(request, response);
@@ -92,6 +93,9 @@ export class RangeServer {
     }
 
     switch (path) {
+      case '/redirect-to-other':
+        response.writeHead(302, { Location: this.redirectTarget }).end();
+        return;
       case '/redirect':
         response.writeHead(302, { Location: '/file' }).end();
         return;
@@ -136,11 +140,6 @@ export class RangeServer {
         this.send(response, method, 200, { 'Accept-Ranges': 'bytes' }, this.data);
         return;
       default: {
-        const redirect = /^\/redirect-to\/(.+)$/.exec(path);
-        if (redirect) {
-          response.writeHead(302, { Location: decodeURIComponent(redirect[1]) }).end();
-          return;
-        }
         const headWithoutSize = /^\/head-without-size\/(.+)$/.exec(path);
         if (headWithoutSize) {
           if (method === 'HEAD') {

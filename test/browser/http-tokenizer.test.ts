@@ -48,8 +48,7 @@ describe('makeTokenizer in a browser, with a server of another origin', () => {
   });
 
   it('should request the resolved URL directly, after a redirect to another origin', async () => {
-    const url = `${exposed}/redirect-to/${encodeURIComponent(`${hidden}/file`)}`;
-    const tokenizer = await makeTokenizer(url, avoidHead, { fileSize, resolveUrl: true });
+    const tokenizer = await makeTokenizer(`${exposed}/redirect-to-other`, avoidHead, { fileSize, resolveUrl: true });
 
     await expectContent(tokenizer);
     expect(await receivedBy(exposed)).toHaveLength(1);
