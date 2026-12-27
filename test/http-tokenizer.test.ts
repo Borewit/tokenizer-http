@@ -353,6 +353,21 @@ describe('file size provided by HEAD', () => {
     expect(server.requestsWith('GET')).toHaveLength(0);
   });
 
+  it.each([
+    ['compressed', { 'Content-Encoding': 'gzip' }],
+    ['different', {}]
+  ])('should be replaced by the file size provided, when range support is ruled out (%s)', async (_, headers) => {
+    const send = vi
+      .fn<HttpFetch>()
+      .mockResolvedValue(
+        new Response(null, { headers: { 'Accept-Ranges': 'none', 'Content-Length': '5000', ...headers } })
+      );
+    const client = new HttpClient('https://example.com/track.mp3', { fetch: send, fileSize });
+
+    expect(await client.getHeadInfo()).toMatchObject({ size: fileSize, acceptPartialRequests: false });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['/compressible', '/partial-head', '/capped-head'])(
     'should be the uncompressed size, without another request (%s)',
     async path => {

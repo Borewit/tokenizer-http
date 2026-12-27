@@ -102,7 +102,11 @@ export class HttpClient implements IRangeRequestClient {
       return { ...info, size: 0, acceptPartialRequests: false };
     }
     if (size === undefined) {
-      throw new Error('Could not determine file-size from HTTP response');
+      const { fileSize } = this.config;
+      if (fileSize === undefined) {
+        throw new Error('Could not determine file-size from HTTP response');
+      }
+      return { ...info, size: fileSize, acceptPartialRequests: false };
     }
     return response.toRangeRequestResponse();
   }
