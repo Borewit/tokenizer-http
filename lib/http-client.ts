@@ -28,6 +28,11 @@ export type HttpClientConfig = {
    * Sends the requests instead of the global `fetch`, to add headers for example
    */
   fetch?: HttpFetch;
+  /**
+   * File size in bytes, if known. Used when the server does not provide it, or when a browser hides the header
+   * `Content-Range` of another origin. A size provided by the server takes precedence.
+   */
+  fileSize?: number;
 };
 
 const DEFAULT_CONFIG: HttpClientConfig = {
@@ -47,6 +52,10 @@ export class HttpClient implements IRangeRequestClient {
     config?: HttpClientConfig
   ) {
     this.config = { ...DEFAULT_CONFIG, ...config };
+    const { fileSize } = this.config;
+    if (fileSize !== undefined && (!Number.isSafeInteger(fileSize) || fileSize < 0)) {
+      throw new RangeError('fileSize must be a non-negative safe integer');
+    }
   }
 
   public async getHeadInfo(): Promise<IHeadRequestInfo> {
@@ -83,7 +92,10 @@ export class HttpClient implements IRangeRequestClient {
       debug(`_getResponse ${method} (range not provided)`);
     }
 
-    const response = new ResponseInfo(await this.request(method, this.resolvedUrl || this.url, headers));
+    const response = new ResponseInfo(await this.request(method, this.resolvedUrl || this.url, headers), {
+      range,
+      fileSize: this.config.fileSize
+    });
     try {
       if (!response.response.ok) {
         throw new Error(`Unexpected HTTP response status=${response.response.status}`);

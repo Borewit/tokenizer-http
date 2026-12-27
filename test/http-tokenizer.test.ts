@@ -251,6 +251,71 @@ describe('makeTokenizer', () => {
   });
 });
 
+describe('file size provided by the caller', () => {
+  const avoidHead = { avoidHeadRequests: true };
+
+  it.each(['/no-content-range', '/no-content-range-chunked', '/unknown-size'])(
+    'should be used when the server does not provide it (%s)',
+    async path => {
+      const tokenizer = await makeTokenizer(server.url(path), avoidHead, { fileSize });
+
+      expect(tokenizer.fileInfo.size).toBe(fileSize);
+      expect(await read(tokenizer, 0, 16)).toEqual(fileData.slice(0, 16));
+      expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.slice(50_000, 50_016));
+      // Shorter than the minimum chunk size
+      expect(await read(tokenizer, fileSize - 16, 16)).toEqual(fileData.slice(-16));
+      expect(server.requests.map(({ range }) => range)).toEqual([
+        'bytes=0-4095',
+        'bytes=50000-51023',
+        `bytes=${fileSize - 16}-${fileSize - 1}`
+      ]);
+    }
+  );
+
+  it.each([['/no-content-range'], ['/unknown-size']])('should be required for %s', async path => {
+    await expect(makeTokenizer(server.url(path), avoidHead)).rejects.toThrow();
+  });
+
+  it('should be used after a redirect', async () => {
+    const url = server.url('/redirect-no-content-range');
+    const tokenizer = await makeTokenizer(url, avoidHead, { fileSize, resolveUrl: true });
+
+    expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.slice(50_000, 50_016));
+    expect(server.requests.map(({ path }) => path)).toEqual([
+      '/redirect-no-content-range',
+      '/no-content-range',
+      '/no-content-range'
+    ]);
+  });
+
+  it('should not replace the size provided by the server', async () => {
+    const tokenizer = await makeTokenizer(server.url('/file'), avoidHead, { fileSize: 10 });
+    expect(tokenizer.fileInfo.size).toBe(fileSize);
+  });
+
+  it('should not accept a server ignoring the requested range', async () => {
+    await expect(makeTokenizer(server.url('/no-range'), avoidHead, { fileSize })).rejects.toThrow(
+      'Failed to resolve content range (file size)'
+    );
+  });
+
+  it('should be rejected when it is smaller than the partial response', async () => {
+    await expect(makeTokenizer(server.url('/no-content-range'), avoidHead, { fileSize: 1000 })).rejects.toThrow(
+      'Partial response of 4096 bytes, expected 1000: check the `fileSize` provided'
+    );
+  });
+
+  it('should not return data beyond the end of the file, when it is too large', async () => {
+    const tokenizer = await makeTokenizer(server.url('/no-content-range'), avoidHead, { fileSize: fileSize + 100 });
+    await expect(read(tokenizer, fileSize - 8, 16)).rejects.toThrow('Range response did not provide bytes');
+  });
+
+  it.each([-1, 1.5, Number.NaN, '1000' as unknown as number])('should be a valid number, not %s', async size => {
+    await expect(makeTokenizer(server.url('/file'), undefined, { fileSize: size })).rejects.toThrow(RangeError);
+    expect(server.requests).toHaveLength(0);
+  });
+});
+
 describe('HttpClient', () => {
   it('should get the complete file, when no range is given', async () => {
     const client = new HttpClient(server.url('/file'));
