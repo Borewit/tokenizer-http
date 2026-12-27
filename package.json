@@ -62,7 +62,7 @@
     "deps:refresh": "yarn up -R '**' && yarn dedupe"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.12",
     "@music-metadata/test-audio": "^0.1.0",
     "@types/node": "^26.6.11",
     "@vitest/browser-playwright": "5.1.2",
