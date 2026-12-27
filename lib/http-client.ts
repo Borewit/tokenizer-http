@@ -78,17 +78,31 @@ export class HttpClient implements IRangeRequestClient {
     }
     const info = { url: response.response.url, mimeType: response.getContentType() ?? undefined };
     // The size of a compressed response is not the size of the file, of which ranges are requested
-    const size = response.isCompressed() ? undefined : response.getSize();
+    let size = response.isCompressed() ? undefined : response.getSize();
+    if (status === 206 && size !== undefined && !response.hasContentRange() && !(await this.isFileSize(size))) {
+      size = undefined; // Only a part of the file
+    }
     this.headSize = size || undefined;
     if (status === 206 && size !== undefined) {
       // Proves range support, also if a browser hides the headers
       return { ...info, size, acceptPartialRequests: true };
     }
-    if (response.isRangeSupportUnknown() || (response.acceptRanges() && size === undefined)) {
+    if (status === 206 || response.isRangeSupportUnknown() || (response.acceptRanges() && size === undefined)) {
       // Without a size, the range support and the size are taken from a range request
       return { ...info, size: 0, acceptPartialRequests: false };
     }
+    if (size === undefined) {
+      throw new Error('Could not determine file-size from HTTP response');
+    }
     return response.toRangeRequestResponse();
+  }
+
+  /**
+   * Check if the length of a partial response to HEAD, without a readable `Content-Range`, is the size of the file
+   */
+  private async isFileSize(length: number): Promise<boolean> {
+    const response = new ResponseInfo(await this.request('HEAD', this.resolvedUrl || this.url));
+    return response.response.status === 200 && response.getSize() === length;
   }
 
   public async getResponse(method: string, range?: [number, number]): Promise<IRangeRequestResponse> {

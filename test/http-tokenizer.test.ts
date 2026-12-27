@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { HttpClient, makeTokenizer } from '../lib/index.js';
+import { HttpClient, type HttpFetch, makeTokenizer } from '../lib/index.js';
 import { RangeServer } from './range-server.js';
 
 const fileSize = 100_000;
@@ -260,7 +260,45 @@ describe('file size provided by HEAD', () => {
     expect(await read(tokenizer, fileSize - 16, 16)).toEqual(fileData.slice(-16));
   });
 
-  it.each(['/compressible', '/partial-head'])(
+  /** As a browser does for a server of another origin which does not expose the header */
+  const hideContentRange: HttpFetch = async (url, init) => {
+    const response = await fetch(url, init);
+    const headers = new Headers(response.headers);
+    headers.delete('Content-Range');
+    return new Response(response.body, { status: response.status, headers });
+  };
+
+  it('should be confirmed when it is the length of a range', async () => {
+    const tokenizer = await makeTokenizer(server.url('/partial-head'), undefined, { fetch: hideContentRange });
+
+    expect(await read(tokenizer, fileSize - 16, 16)).toEqual(fileData.slice(-16));
+    expect(tokenizer.fileInfo.size).toBe(fileSize);
+    expect(server.requests.map(({ method, range }) => [method, range])).toEqual([
+      ['HEAD', 'bytes=0-'],
+      ['HEAD', undefined],
+      ['GET', `bytes=${fileSize - 16}-${fileSize - 1}`]
+    ]);
+  });
+
+  it('should not be the length of a part of the file', async () => {
+    const url = server.url('/capped-head');
+    expect((await makeTokenizer(url)).fileInfo.size).toBe(fileSize);
+    await expect(makeTokenizer(url, undefined, { fetch: hideContentRange })).rejects.toThrow(
+      'Failed to resolve content range'
+    );
+
+    const tokenizer = await makeTokenizer(url, undefined, { fetch: hideContentRange, fileSize });
+    expect(tokenizer.fileInfo.size).toBe(fileSize);
+    expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.slice(50_000, 50_016));
+  });
+
+  it('should not be the size of a compressed file, when range support is ruled out', async () => {
+    const client = new HttpClient(server.url('/compressed-none'));
+    await expect(client.getHeadInfo()).rejects.toThrow('Could not determine file-size from HTTP response');
+    expect(server.requestsWith('GET')).toHaveLength(0);
+  });
+
+  it.each(['/compressible', '/partial-head', '/capped-head'])(
     'should be the uncompressed size, without another request (%s)',
     async path => {
       const tokenizer = await makeTokenizer(server.url(path));

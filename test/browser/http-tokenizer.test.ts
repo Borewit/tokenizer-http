@@ -49,15 +49,14 @@ describe('makeTokenizer in a browser, with a server of another origin', () => {
     await expectContent(await makeTokenizer(`${hidden}/compressible`));
   });
 
-  it('should not need another request, when HEAD is answered with a range', async () => {
+  it('should confirm the size, when HEAD is answered with a range', async () => {
     await expectContent(await makeTokenizer(`${hidden}/partial-head`));
-    const requests = await receivedBy(hidden);
-    expect(requests.map(({ range }) => range)).toEqual([
-      'bytes=0-',
-      'bytes=0-1023',
-      'bytes=50000-51023',
-      `bytes=${fileSize - 16}-${fileSize - 1}`
-    ]);
+    expect((await receivedBy(hidden)).map(({ method }) => method)).toEqual(['HEAD', 'HEAD', 'GET', 'GET', 'GET']);
+  });
+
+  it('should not take the length of a part of the file from HEAD', async () => {
+    await expect(makeTokenizer(`${hidden}/capped-head`)).rejects.toThrow('Failed to resolve content range');
+    await expectContent(await makeTokenizer(`${hidden}/capped-head`, undefined, { fileSize }));
   });
 
   it('should reject when `Content-Range` is not exposed, without a HEAD request', async () => {

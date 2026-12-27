@@ -72,6 +72,13 @@ export class ResponseInfo {
     return !ranges.includes('bytes') && (ranges.length === 0 || ranges.some(range => range !== 'none'));
   }
 
+  /**
+   * @return `false` if the header is missing, or hidden by a browser
+   */
+  public hasContentRange(): boolean {
+    return this.response.headers.has('Content-Range');
+  }
+
   private getContentRange(): IContentRangeType | undefined {
     const contentRange = this.response.headers.get('Content-Range');
     if (!contentRange) {
