@@ -1,0 +1,73 @@
+import { beforeEach, describe, expect, inject, it } from 'vitest';
+import { type HttpFetch, makeTokenizer } from '../../lib/index.js';
+import type { RecordedRequest } from '../range-server.js';
+import { fileData } from './file-data.js';
+
+const exposed = inject('exposed');
+const hidden = inject('hidden');
+const fileSize = fileData.length;
+const avoidHead = { avoidHeadRequests: true };
+
+/** Get the requests received by a server since the last call */
+async function receivedBy(origin: string): Promise<RecordedRequest[]> {
+  return (await fetch(`${origin}/requests`)).json();
+}
+
+async function expectContent(tokenizer: Awaited<ReturnType<typeof makeTokenizer>>): Promise<void> {
+  expect(tokenizer.fileInfo.size).toBe(fileSize);
+  for (const position of [0, 50_000, fileSize - 16]) {
+    const buffer = new Uint8Array(16);
+    await tokenizer.readBuffer(buffer, { position });
+    expect(buffer).toEqual(fileData.slice(position, position + 16));
+  }
+}
+
+describe('makeTokenizer in a browser, with a server of another origin', () => {
+  beforeEach(async () => {
+    await Promise.all([receivedBy(exposed), receivedBy(hidden)]);
+  });
+
+  it.each([
+    ['with a HEAD request', undefined, ['HEAD', 'GET', 'GET', 'GET']],
+    ['without a HEAD request', avoidHead, ['GET', 'GET', 'GET']]
+  ])('should read a file when `Content-Range` is exposed, %s', async (_, config, methods) => {
+    const tokenizer = await makeTokenizer(`${exposed}/file`, config);
+
+    await expectContent(tokenizer);
+    expect(tokenizer.fileInfo.mimeType).toBe('audio/mpeg');
+    // No preflight requests: a single range is allowed without
+    expect((await receivedBy(exposed)).map(({ method }) => method)).toEqual(methods);
+  });
+
+  it('should reject when `Content-Range` is not exposed', async () => {
+    await expect(makeTokenizer(`${hidden}/file`, avoidHead)).rejects.toThrow('Failed to resolve content range');
+  });
+
+  it('should read a file when `Content-Range` is not exposed, with the file size provided', async () => {
+    await expectContent(await makeTokenizer(`${hidden}/file`, avoidHead, { fileSize }));
+  });
+
+  it('should request the resolved URL directly, after a redirect to another origin', async () => {
+    const url = `${exposed}/redirect-to/${encodeURIComponent(`${hidden}/file`)}`;
+    const tokenizer = await makeTokenizer(url, avoidHead, { fileSize, resolveUrl: true });
+
+    await expectContent(tokenizer);
+    expect(await receivedBy(exposed)).toHaveLength(1);
+    expect((await receivedBy(hidden)).map(({ path }) => path)).toEqual(['/file', '/file', '/file']);
+  });
+
+  it('should send credentials added by a custom `fetch`', async () => {
+    const authorize: HttpFetch = (url, init) =>
+      fetch(url, { ...init, headers: { ...init.headers, Authorization: 'Bearer secret' } });
+    const tokenizer = await makeTokenizer(`${exposed}/protected`, avoidHead, { fetch: authorize });
+
+    await expectContent(tokenizer);
+    const requests = await receivedBy(exposed);
+    expect(requests[0].method).toBe('OPTIONS');
+    expect(requests.filter(({ method }) => method === 'GET')).toHaveLength(3);
+  });
+
+  it('should call a `fetch` passed on as is', async () => {
+    await expectContent(await makeTokenizer(`${exposed}/file`, avoidHead, { fetch }));
+  });
+});

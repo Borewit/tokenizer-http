@@ -56,6 +56,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --exclude 'test/integration/**'",
     "test:integration": "vitest run test/integration",
+    "test:browser": "vitest run --config vitest.browser.config.ts",
     "test-coverage": "vitest run --coverage --exclude 'test/integration/**'",
     "update-biome": "yarn add -D --exact @biomejs/biome && npx @biomejs/biome migrate --write",
     "deps:refresh": "yarn up -R '**' && yarn dedupe"
@@ -64,9 +65,11 @@
     "@biomejs/biome": "2.6.10",
     "@music-metadata/test-audio": "^0.1.0",
     "@types/node": "^26.6.11",
+    "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "del-cli": "^8.0.1",
     "music-metadata": "^13.0.5",
+    "playwright": "1.66.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "5.1.2"

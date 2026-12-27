@@ -26,6 +26,8 @@ export interface RecordedRequest {
  * - `/no-range`: ignores the `Range` header and does not announce range support
  * - `/head-status/<status>`: answers HEAD with the given error status, other methods as `/file`
  * - `/ignored-range`: announces range support, but ignores the `Range` header
+ * - `/redirect-to/<url>`: redirects to the given URL
+ * - `/requests`: returns the requests recorded since the last time, for a test running in a browser
  * - any other path: 404
  */
 export class RangeServer {
@@ -38,7 +40,9 @@ export class RangeServer {
 
   constructor(
     private readonly data: Uint8Array,
-    private readonly contentType = 'application/octet-stream'
+    private readonly contentType = 'application/octet-stream',
+    /** Headers added to each response, to allow requests from another origin for example */
+    private readonly extraHeaders: Record<string, string> = {}
   ) {}
 
   public async start(): Promise<void> {
@@ -73,7 +77,19 @@ export class RangeServer {
     const path = request.url ?? '/';
     const range = request.headers.range;
     const authorization = request.headers.authorization;
+    for (const [name, value] of Object.entries(this.extraHeaders)) {
+      response.setHeader(name, value);
+    }
+    if (path === '/requests') {
+      response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(this.requests.splice(0)));
+      return;
+    }
     this.requests.push({ method, path, range, authorization });
+
+    if (method === 'OPTIONS') {
+      response.writeHead(204).end();
+      return;
+    }
 
     switch (path) {
       case '/redirect':
@@ -120,6 +136,11 @@ export class RangeServer {
         this.send(response, method, 200, { 'Accept-Ranges': 'bytes' }, this.data);
         return;
       default: {
+        const redirect = /^\/redirect-to\/(.+)$/.exec(path);
+        if (redirect) {
+          response.writeHead(302, { Location: decodeURIComponent(redirect[1]) }).end();
+          return;
+        }
         const headWithoutSize = /^\/head-without-size\/(.+)$/.exec(path);
         if (headWithoutSize) {
           if (method === 'HEAD') {
