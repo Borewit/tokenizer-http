@@ -251,6 +251,25 @@ describe('makeTokenizer', () => {
   });
 });
 
+describe('file size provided by HEAD', () => {
+  it.each(['/no-content-range', '/unknown-size'])('should complete a partial response (%s)', async path => {
+    const tokenizer = await makeTokenizer(server.url(path));
+
+    expect(tokenizer.fileInfo.size).toBe(fileSize);
+    expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.slice(50_000, 50_016));
+    expect(await read(tokenizer, fileSize - 16, 16)).toEqual(fileData.slice(-16));
+  });
+
+  it('should not be used when the file is compressed', async () => {
+    const url = server.url('/compressed-head');
+    await expect(makeTokenizer(url)).rejects.toThrow('Failed to resolve content range');
+
+    const tokenizer = await makeTokenizer(url, undefined, { fileSize });
+    expect(tokenizer.fileInfo.size).toBe(fileSize);
+    expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.slice(50_000, 50_016));
+  });
+});
+
 describe('file size provided by the caller', () => {
   const avoidHead = { avoidHeadRequests: true };
 
@@ -322,7 +341,7 @@ describe('file size provided by the caller', () => {
     'should be rejected when it is smaller than the partial response (%s)',
     async path => {
       await expect(makeTokenizer(server.url(path), avoidHead, { fileSize: 1000 })).rejects.toThrow(
-        'Partial response up to byte 4095 does not fit the `fileSize` provided (1000 bytes)'
+        'Partial response up to byte 4095 does not fit the file size of 1000 bytes'
       );
     }
   );

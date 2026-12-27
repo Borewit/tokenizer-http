@@ -18,6 +18,7 @@ export interface RecordedRequest {
  * - `/accept-ranges-none`: as `/file`, but answers HEAD with `Accept-Ranges: none`
  * - `/accept-ranges-bytes-twice`: as `/file`, but sends the header `Accept-Ranges: bytes` twice
  * - `/accept-ranges-none-twice`: as `/file`, but answers HEAD with the header `Accept-Ranges: none` twice
+ * - `/compressed-head`: answers HEAD with the size of a compressed file, and ranges as `/no-content-range`
  * - `/head-without-size/<value>`: as `/file`, but answers HEAD with `Accept-Ranges: <value>` and without `Content-Length`
  * - `/no-content-range`: answers HEAD as `/file`, other methods as `/file`, but without the header `Content-Range`, as seen by a browser if it is not exposed
  * - `/no-content-range-chunked`: as `/no-content-range`, but also without `Content-Length`
@@ -123,6 +124,15 @@ export class RangeServer {
         return;
       case '/redirect-no-content-range':
         response.writeHead(302, { Location: '/no-content-range' }).end();
+        return;
+      case '/compressed-head':
+        if (method === 'HEAD') {
+          response
+            .writeHead(200, { 'Accept-Ranges': 'bytes', 'Content-Encoding': 'gzip', 'Content-Length': 5000 })
+            .end();
+          return;
+        }
+        this.sendPartial(path, range, response);
         return;
       case '/no-content-range':
       case '/no-content-range-chunked':

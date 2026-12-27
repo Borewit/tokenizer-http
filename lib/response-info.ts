@@ -10,15 +10,13 @@ import {
 export type RequestInfo = {
   /** First and last byte requested */
   range?: [number, number];
-  /** File size provided by the caller */
+  /** File size, from the response to HEAD or provided by the caller */
   fileSize?: number;
 };
 
 function assertWithinFile(lastBytePosition: number, fileSize: number): void {
   if (lastBytePosition >= fileSize) {
-    throw new Error(
-      `Partial response up to byte ${lastBytePosition} does not fit the \`fileSize\` provided (${fileSize} bytes)`
-    );
+    throw new Error(`Partial response up to byte ${lastBytePosition} does not fit the file size of ${fileSize} bytes`);
   }
 }
 
@@ -89,7 +87,7 @@ export class ResponseInfo {
   }
 
   /**
-   * Derive the `Content-Range` of a partial response from the request and the file size provided by the caller.
+   * Derive the `Content-Range` of a partial response from the request and the file size known before.
    * In a browser, a server of another origin has to expose that header, while `Content-Length` can always be read.
    */
   private deriveContentRange(): IContentRangeType | undefined {
@@ -108,6 +106,14 @@ export class ResponseInfo {
       lastBytePosition: getLastBytePosition(length, range, fileSize),
       instanceLength: fileSize
     };
+  }
+
+  /**
+   * @return `true` if the body is compressed; a browser hides this header if the server of another origin does not expose it
+   */
+  public isCompressed(): boolean {
+    const encoding = this.response.headers.get('Content-Encoding')?.trim().toLowerCase();
+    return !!encoding && encoding !== 'identity';
   }
 
   /**
