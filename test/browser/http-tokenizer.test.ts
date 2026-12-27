@@ -49,6 +49,15 @@ describe('makeTokenizer in a browser, with a server of another origin', () => {
     await expectContent(await makeTokenizer(`${hidden}/compressible`));
   });
 
+  it('should read a file, when HEAD is compressed anyway', async () => {
+    // Chrome rejects such a response, as the request did not allow compression
+    await expect(
+      fetch(`${hidden}/compressed-head`, { method: 'HEAD', headers: { Range: 'bytes=0-' } })
+    ).rejects.toThrow(TypeError);
+    await expect(makeTokenizer(`${hidden}/compressed-head`)).rejects.toThrow('Failed to resolve content range');
+    await expectContent(await makeTokenizer(`${hidden}/compressed-head`, undefined, { fileSize }));
+  });
+
   it('should confirm the size, when HEAD is answered with a range', async () => {
     await expectContent(await makeTokenizer(`${hidden}/partial-head`));
     expect((await receivedBy(hidden)).map(({ method }) => method)).toEqual(['HEAD', 'HEAD', 'GET', 'GET', 'GET']);
@@ -63,9 +72,10 @@ describe('makeTokenizer in a browser, with a server of another origin', () => {
     await expect(makeTokenizer(`${hidden}/file`, avoidHead)).rejects.toThrow('Failed to resolve content range');
   });
 
-  it('should prefer the size provided by HEAD, when `Content-Range` is not exposed', async () => {
-    await expectContent(await makeTokenizer(`${hidden}/file`, undefined, { fileSize: 10 }));
-    expect((await receivedBy(hidden)).map(({ method }) => method)).toEqual(['HEAD', 'GET', 'GET', 'GET']);
+  it('should prefer the file size provided, when `Content-Range` is not exposed', async () => {
+    await expect(makeTokenizer(`${hidden}/file`, undefined, { fileSize: 10 })).rejects.toThrow(
+      'does not fit the file size of 10 bytes'
+    );
   });
 
   it('should read a file when `Content-Range` is not exposed, with the file size provided', async () => {

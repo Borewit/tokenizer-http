@@ -30,7 +30,7 @@ export type HttpClientConfig = {
   fetch?: HttpFetch;
   /**
    * File size in bytes, if known. Used when the server does not provide it, or when a browser hides the header
-   * `Content-Range` of another origin. A size provided by the server takes precedence.
+   * `Content-Range` of another origin. The size in `Content-Range` takes precedence, the size provided by HEAD does not.
    */
   fileSize?: number;
 };
@@ -44,7 +44,7 @@ const DEFAULT_CONFIG: HttpClientConfig = {
  */
 export class HttpClient implements IRangeRequestClient {
   public resolvedUrl?: string;
-  /** File size provided by the server in response to HEAD */
+  /** File size provided by the server in response to HEAD, `undefined` if it differs from the size configured */
   private headSize?: number;
   private readonly config: HttpClientConfig;
   private readonly abortController = new AbortController();
@@ -63,7 +63,17 @@ export class HttpClient implements IRangeRequestClient {
   public async getHeadInfo(): Promise<IHeadRequestInfo> {
     // With a range, `fetch` asks for the file without compression, so `Content-Length` is the size of the file.
     // Servers ignore the range (200), or answer with the range of the entire file (206).
-    const response = new ResponseInfo(await this.request('HEAD', this.url, { Range: 'bytes=0-' }));
+    let response: ResponseInfo;
+    try {
+      response = new ResponseInfo(await this.request('HEAD', this.url, { Range: 'bytes=0-' }));
+    } catch (error) {
+      if (!(error instanceof TypeError)) {
+        throw error;
+      }
+      // A network error, also if a browser rejects a response which is compressed nonetheless: try a range request
+      debug('HEAD request failed', error);
+      return { size: 0, acceptPartialRequests: false };
+    }
     const { ok, status } = response.response;
     const isRefused = status === 405 || status === 416 || status === 501;
     if (ok || isRefused) {
@@ -79,8 +89,8 @@ export class HttpClient implements IRangeRequestClient {
     const info = { url: response.response.url, mimeType: response.getContentType() ?? undefined };
     // The size of a compressed response is not the size of the file, of which ranges are requested
     let size = response.isCompressed() ? undefined : response.getSize();
-    if (status === 206 && size !== undefined && !response.hasContentRange() && !(await this.isFileSize(size))) {
-      size = undefined; // Only a part of the file
+    if (size !== undefined && !response.hasContentRange() && !(await this.isFileSize(size, status))) {
+      size = undefined;
     }
     this.headSize = size || undefined;
     if (status === 206 && size !== undefined) {
@@ -98,11 +108,26 @@ export class HttpClient implements IRangeRequestClient {
   }
 
   /**
-   * Check if the length of a partial response to HEAD, without a readable `Content-Range`, is the size of the file
+   * Check if the length of a response to HEAD, without a readable `Content-Range`, is the size of the file.
+   * It can be the length of a part of the file (206), or of the compressed file if a browser hides `Content-Encoding`.
    */
-  private async isFileSize(length: number): Promise<boolean> {
-    const response = new ResponseInfo(await this.request('HEAD', this.resolvedUrl || this.url));
-    return response.response.status === 200 && response.getSize() === length;
+  private async isFileSize(length: number, status: number): Promise<boolean> {
+    if (this.config.fileSize !== undefined) {
+      return length === this.config.fileSize;
+    }
+    if (status !== 206) {
+      return true;
+    }
+    try {
+      const response = new ResponseInfo(await this.request('HEAD', this.resolvedUrl || this.url));
+      return response.response.status === 200 && !response.isCompressed() && response.getSize() === length;
+    } catch (error) {
+      if (this.abortController.signal.aborted) {
+        throw error;
+      }
+      debug('Failed to confirm the file size', error);
+      return false;
+    }
   }
 
   public async getResponse(method: string, range?: [number, number]): Promise<IRangeRequestResponse> {
