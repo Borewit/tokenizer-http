@@ -117,7 +117,7 @@ To avoid that request in a browser, add `Accept-Ranges` to `Access-Control-Expos
 
 In a browser, the header `Content-Range` of another origin can only be read if the server exposes it.
 Many S3 buckets do not.
-The file size is then taken from the response to the HEAD request.
+The file size is then taken from the response to the HEAD request, which has the header `Range: bytes=0-` to get the size without compression.
 If the server refuses HEAD requests, pass the file size as `fileSize`, if you know it:
 
 ```js

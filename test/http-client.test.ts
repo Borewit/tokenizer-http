@@ -106,7 +106,7 @@ describe('HttpClient', () => {
 
       const signal = expect.any(AbortSignal);
       expect(customFetch.mock.calls).toEqual([
-        ['https://example.com/track.mp3', { method: 'HEAD', headers: {}, signal }],
+        ['https://example.com/track.mp3', { method: 'HEAD', headers: { Range: 'bytes=0-' }, signal }],
         ['https://example.com/track.mp3', { method: 'GET', headers: { Range: 'bytes=2-5' }, signal }]
       ]);
       expect(globalFetch).not.toHaveBeenCalled();

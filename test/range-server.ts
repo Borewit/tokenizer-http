@@ -18,10 +18,12 @@ export interface RecordedRequest {
  * - `/accept-ranges-none`: as `/file`, but answers HEAD with `Accept-Ranges: none`
  * - `/accept-ranges-bytes-twice`: as `/file`, but sends the header `Accept-Ranges: bytes` twice
  * - `/accept-ranges-none-twice`: as `/file`, but answers HEAD with the header `Accept-Ranges: none` twice
+ * - `/compressible`: as `/file`, but answers HEAD with the size of a compressed file if the client accepts that
  * - `/compressed-head`: answers HEAD with the size of a compressed file, and ranges as `/no-content-range`
  * - `/head-without-size/<value>`: as `/file`, but answers HEAD with `Accept-Ranges: <value>` and without `Content-Length`
  * - `/no-content-range`: answers HEAD as `/file`, other methods as `/file`, but without the header `Content-Range`, as seen by a browser if it is not exposed
  * - `/no-content-range-chunked`: as `/no-content-range`, but also without `Content-Length`
+ * - `/partial-head`: as `/file`, but answers HEAD with a range as well (206), without the header `Accept-Ranges`
  * - `/redirect-no-content-range`: redirects to `/no-content-range`
  * - `/unknown-size`: as `/file`, but with an unknown file size in `Content-Range`
  * - `/no-range`: ignores the `Range` header and does not announce range support
@@ -125,11 +127,23 @@ export class RangeServer {
       case '/redirect-no-content-range':
         response.writeHead(302, { Location: '/no-content-range' }).end();
         return;
+      case '/compressible':
+        if (method === 'HEAD' && /gzip/.test(request.headers['accept-encoding'] ?? '')) {
+          this.sendCompressedHead(response);
+          return;
+        }
+        this.sendFile(method, range, response);
+        return;
+      case '/partial-head':
+        if (method === 'HEAD' && range === 'bytes=0-') {
+          this.sendFile(method, `bytes=0-${this.data.length - 1}`, response, {});
+          return;
+        }
+        this.sendFile(method, range, response, {});
+        return;
       case '/compressed-head':
         if (method === 'HEAD') {
-          response
-            .writeHead(200, { 'Accept-Ranges': 'bytes', 'Content-Encoding': 'gzip', 'Content-Length': 5000 })
-            .end();
+          this.sendCompressedHead(response);
           return;
         }
         this.sendPartial(path, range, response);
@@ -203,6 +217,10 @@ export class RangeServer {
       { ...acceptRanges, 'Content-Range': `bytes ${first}-${last}/${this.data.length}` },
       this.data.subarray(first, last + 1)
     );
+  }
+
+  private sendCompressedHead(response: ServerResponse): void {
+    response.writeHead(200, { 'Accept-Ranges': 'bytes', 'Content-Encoding': 'gzip', 'Content-Length': 5000 }).end();
   }
 
   private sendPartial(path: string, range: string | undefined, response: ServerResponse): void {

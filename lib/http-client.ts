@@ -61,29 +61,32 @@ export class HttpClient implements IRangeRequestClient {
   }
 
   public async getHeadInfo(): Promise<IHeadRequestInfo> {
-    const response = new ResponseInfo(await this.request('HEAD', this.url));
+    // With a range, `fetch` asks for the file without compression, so `Content-Length` is the size of the file.
+    // Servers ignore the range (200), or answer with the range of the entire file (206).
+    const response = new ResponseInfo(await this.request('HEAD', this.url, { Range: 'bytes=0-' }));
     const { ok, status } = response.response;
-    if (ok || status === 405 || status === 501) {
+    const isRefused = status === 405 || status === 416 || status === 501;
+    if (ok || isRefused) {
       this.updateResolvedUrl(response.response);
     }
     if (!ok) {
-      if (status === 405 || status === 501) {
-        // HEAD is not supported: without a size, the file information is taken from a range request
+      if (isRefused) {
+        // HEAD is not supported, or not with a range: without a size, the file information is taken from a range request
         return { size: 0, acceptPartialRequests: false };
       }
       throw new Error(`Unexpected HTTP response status=${status}`);
     }
+    const info = { url: response.response.url, mimeType: response.getContentType() ?? undefined };
     // The size of a compressed response is not the size of the file, of which ranges are requested
     const size = response.isCompressed() ? undefined : response.getSize();
     this.headSize = size || undefined;
+    if (status === 206 && size !== undefined) {
+      // Proves range support, also if a browser hides the headers
+      return { ...info, size, acceptPartialRequests: true };
+    }
     if (response.isRangeSupportUnknown() || (response.acceptRanges() && size === undefined)) {
       // Without a size, the range support and the size are taken from a range request
-      return {
-        url: response.response.url,
-        size: 0,
-        mimeType: response.getContentType() ?? undefined,
-        acceptPartialRequests: false
-      };
+      return { ...info, size: 0, acceptPartialRequests: false };
     }
     return response.toRangeRequestResponse();
   }
