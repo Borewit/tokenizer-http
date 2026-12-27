@@ -118,13 +118,17 @@ To avoid that request in a browser, add `Accept-Ranges` to `Access-Control-Expos
 In a browser, the header `Content-Range` of another origin can only be read if the server exposes it.
 Many S3 buckets do not.
 The file size is then taken from the response to the HEAD request, which has the header `Range: bytes=0-` to get the size without compression.
-If the server refuses HEAD requests, or compresses the file nonetheless, pass the file size as `fileSize`, if you know it:
+If the server refuses HEAD requests, pass the file size as `fileSize`, if you know it:
 
 ```js
 const tokenizer = await makeTokenizer(url, { avoidHeadRequests: true }, { fileSize: 4_815_162 });
 ```
 
-The server still has to answer range requests with status 206.
+Some servers compress the response to HEAD, although the request does not allow that.
+Chrome rejects such a response, but Firefox does not, and hides the header `Content-Encoding` if it is not exposed.
+The size of the compressed file is then taken as the file size, unless you pass `fileSize`.
+
+The server still has to answer range requests with status 206, and with the range requested: a browser cannot verify that without `Content-Range`.
 `avoidHeadRequests` is required for a presigned S3 link, which only allows the `GET` method.
 
 #### Apache
