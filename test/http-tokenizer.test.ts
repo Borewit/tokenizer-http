@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpClient, type HttpFetch, makeTokenizer } from '../lib/index.js';
 import { RangeServer } from './range-server.js';
 
@@ -280,6 +280,61 @@ describe('file size provided by HEAD', () => {
     ]);
   });
 
+  it('should be taken from a range request, when HEAD fails', async () => {
+    const failHead: HttpFetch = (url, init) =>
+      init.method === 'HEAD' ? Promise.reject(new TypeError('Failed to fetch')) : fetch(url, init);
+    const tokenizer = await makeTokenizer(server.url('/file'), undefined, { fetch: failHead });
+
+    expect(tokenizer.fileInfo.size).toBe(fileSize);
+    expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.slice(50_000, 50_016));
+  });
+
+  it('should not hide an error thrown by a custom `fetch`', async () => {
+    const send = vi.fn<HttpFetch>().mockRejectedValue(new Error('Not signed in'));
+    await expect(makeTokenizer(server.url('/file'), undefined, { fetch: send })).rejects.toThrow('Not signed in');
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('should be confirmed by the file size provided, without another HEAD request', async () => {
+    const config = { fetch: hideContentRange, fileSize };
+    const tokenizer = await makeTokenizer(server.url('/partial-head'), undefined, config);
+
+    expect(tokenizer.fileInfo.size).toBe(fileSize);
+    expect(server.requests.map(({ method }) => method)).toEqual(['HEAD']);
+  });
+
+  describe('when the second HEAD request does not confirm it', () => {
+    const url = 'https://example.com/track.mp3';
+    const partial = () => new Response(null, { status: 206, headers: { 'Content-Length': '1000' } });
+
+    it.each<[string, () => Promise<Response>]>([
+      [
+        'compressed',
+        async () => new Response(null, { headers: { 'Content-Encoding': 'gzip', 'Content-Length': '1000' } })
+      ],
+      ['failed', () => Promise.reject(new TypeError('Failed to fetch'))]
+    ])('should be unknown (%s)', async (_, confirm) => {
+      const send = vi.fn<HttpFetch>().mockResolvedValueOnce(partial()).mockImplementationOnce(confirm);
+
+      expect(await new HttpClient(url, { fetch: send }).getHeadInfo()).toMatchObject({
+        size: 0,
+        acceptPartialRequests: false
+      });
+      expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it('should reject when aborted', async () => {
+      const send = vi.fn<HttpFetch>().mockResolvedValueOnce(partial());
+      const client = new HttpClient(url, { fetch: send });
+      send.mockImplementationOnce(async (_, { signal }) => {
+        client.abort();
+        throw signal.reason;
+      });
+
+      await expect(client.getHeadInfo()).rejects.toMatchObject({ name: 'AbortError' });
+    });
+  });
+
   it('should not be the length of a part of the file', async () => {
     const url = server.url('/capped-head');
     expect((await makeTokenizer(url)).fileInfo.size).toBe(fileSize);
@@ -362,10 +417,14 @@ describe('file size provided by the caller', () => {
     expect(tokenizer.fileInfo.size).toBe(fileSize);
   });
 
-  it('should not replace the size provided by HEAD', async () => {
-    const tokenizer = await makeTokenizer(server.url('/no-content-range'), undefined, { fileSize: 10 });
+  it('should be preferred over the size provided by HEAD, unless `Content-Range` proves it wrong', async () => {
+    const tokenizer = await makeTokenizer(server.url('/file'), undefined, { fileSize: 10 });
     expect(tokenizer.fileInfo.size).toBe(fileSize);
     expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.slice(50_000, 50_016));
+
+    await expect(makeTokenizer(server.url('/no-content-range'), undefined, { fileSize: 10 })).rejects.toThrow(
+      'does not fit the file size of 10 bytes'
+    );
   });
 
   it('should be used for a partial response of unknown length', async () => {

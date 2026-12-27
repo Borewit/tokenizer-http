@@ -46,7 +46,7 @@ Tokenizer options, see [@tokenizer/range](https://github.com/Borewit/tokenizer-r
 HTTP client options:
 
 * `resolveUrl`, `boolean`, default value is `false`. Send the requests following the first one directly to the URL the first request was redirected to.
-* `fileSize`, `number`. File size in bytes, if you know it, from a file listing for example. Used when the server does not provide the size, see [Server requirements](#server-requirements). A size provided by the server takes precedence.
+* `fileSize`, `number`. File size in bytes, if you know it, from a file listing for example. Used when the server does not provide the size, see [Server requirements](#server-requirements). The size in the header `Content-Range` takes precedence, the size provided by a HEAD request does not.
 * `fetch`, `(url, init) => Promise<Response>`, default is the global `fetch`. Sends the requests, to add headers or to use a proxy for example. Pass on `init`, which has the `method`, the `headers` as a plain object, and the `signal`.
 
 ### Example
@@ -118,7 +118,7 @@ To avoid that request in a browser, add `Accept-Ranges` to `Access-Control-Expos
 In a browser, the header `Content-Range` of another origin can only be read if the server exposes it.
 Many S3 buckets do not.
 The file size is then taken from the response to the HEAD request, which has the header `Range: bytes=0-` to get the size without compression.
-If the server refuses HEAD requests, pass the file size as `fileSize`, if you know it:
+If the server refuses HEAD requests, or compresses the file nonetheless, pass the file size as `fileSize`, if you know it:
 
 ```js
 const tokenizer = await makeTokenizer(url, { avoidHeadRequests: true }, { fileSize: 4_815_162 });
