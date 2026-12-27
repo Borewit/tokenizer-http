@@ -46,6 +46,7 @@ Tokenizer options, see [@tokenizer/range](https://github.com/Borewit/tokenizer-r
 HTTP client options:
 
 * `resolveUrl`, `boolean`, default value is `false`. Send the requests following the first one directly to the URL the first request was redirected to.
+* `fileSize`, `number`. File size in bytes, if you know it, from a file listing for example. Used when the server does not provide the size, see [Server requirements](#server-requirements). A size provided by the server takes precedence.
 * `fetch`, `(url, init) => Promise<Response>`, default is the global `fetch`. Sends the requests, to add headers or to use a proxy for example. Pass on `init`, which has the `method`, the `headers` as a plain object, and the `signal`.
 
 ### Example
@@ -111,6 +112,21 @@ The server needs to send the following headers:
 The server also needs to support range requests.
 The header `Accept-Ranges: bytes` is optional: without it, an additional range request is sent to find out.
 To avoid that request in a browser, add `Accept-Ranges` to `Access-Control-Expose-Headers`.
+
+#### If the server does not expose `Content-Range`
+
+In a browser, the header `Content-Range` of another origin can only be read if the server exposes it.
+Many S3 buckets do not, and the file size is then unknown.
+If you know the file size, pass it as `fileSize`:
+
+```js
+const tokenizer = await makeTokenizer(url, { avoidHeadRequests: true }, { fileSize: 4_815_162 });
+```
+
+The server still has to answer range requests with status 206.
+`avoidHeadRequests` is required for a presigned S3 link, which only allows the `GET` method.
+
+#### Apache
 
 Example configuring Apache for streaming. Add the following to `.htaccess` in the folder sharing your audio tracks:
 ```

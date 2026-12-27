@@ -11,7 +11,7 @@ export { HttpClient, HttpClientConfig, HttpFetch, HttpRequestInit } from './http
  * @param httpClientConfig HTTP client configuration options
  * @return Tokenizer, supporting random access
  */
-export function makeTokenizer(
+export async function makeTokenizer(
   url: string,
   tokenizerConfig?: rangeTokenizer.IRangeRequestConfig,
   httpClientConfig?: HttpClientConfig

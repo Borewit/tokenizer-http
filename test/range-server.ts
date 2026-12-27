@@ -19,6 +19,10 @@ export interface RecordedRequest {
  * - `/accept-ranges-bytes-twice`: as `/file`, but sends the header `Accept-Ranges: bytes` twice
  * - `/accept-ranges-none-twice`: as `/file`, but answers HEAD with the header `Accept-Ranges: none` twice
  * - `/head-without-size/<value>`: as `/file`, but answers HEAD with `Accept-Ranges: <value>` and without `Content-Length`
+ * - `/no-content-range`: as `/file`, but without the header `Content-Range`, as seen by a browser if it is not exposed
+ * - `/no-content-range-chunked`: as `/no-content-range`, but also without `Content-Length`
+ * - `/redirect-no-content-range`: redirects to `/no-content-range`
+ * - `/unknown-size`: as `/file`, but with an unknown file size in `Content-Range`
  * - `/no-range`: ignores the `Range` header and does not announce range support
  * - `/head-status/<status>`: answers HEAD with the given error status, other methods as `/file`
  * - `/ignored-range`: announces range support, but ignores the `Range` header
@@ -97,6 +101,14 @@ export class RangeServer {
       case '/accept-ranges-none-twice':
         this.sendFile(method, range, response, { 'Accept-Ranges': ['none', 'none'] });
         return;
+      case '/redirect-no-content-range':
+        response.writeHead(302, { Location: '/no-content-range' }).end();
+        return;
+      case '/no-content-range':
+      case '/no-content-range-chunked':
+      case '/unknown-size':
+        this.sendPartial(path, range, response);
+        return;
       case '/no-range':
         this.send(response, method, 200, {}, this.data);
         return;
@@ -157,6 +169,16 @@ export class RangeServer {
       { ...acceptRanges, 'Content-Range': `bytes ${first}-${last}/${this.data.length}` },
       this.data.subarray(first, last + 1)
     );
+  }
+
+  private sendPartial(path: string, range: string | undefined, response: ServerResponse): void {
+    const [first, last] = (range ?? 'bytes=0-0').replace('bytes=', '').split('-').map(Number);
+    const body = this.data.subarray(first, last + 1);
+    response.writeHead(206, {
+      ...(path === '/no-content-range-chunked' ? {} : { 'Content-Length': body.length }),
+      ...(path === '/unknown-size' ? { 'Content-Range': `bytes ${first}-${first + body.length - 1}/*` } : {})
+    });
+    response.end(body);
   }
 
   private send(

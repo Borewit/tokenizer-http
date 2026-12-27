@@ -4,8 +4,21 @@ import {
   parseContentRange as rangeParseContentRange
 } from '@tokenizer/range';
 
+/**
+ * What is known about the requested file, to complete a response of which not all headers can be read
+ */
+export type RequestInfo = {
+  /** First and last byte requested */
+  range?: [number, number];
+  /** File size provided by the caller */
+  fileSize?: number;
+};
+
 export class ResponseInfo {
-  constructor(public response: Response) {}
+  constructor(
+    public response: Response,
+    private readonly requested: RequestInfo = {}
+  ) {}
 
   private getContentLength(): number | undefined {
     const contentLength = this.response.headers.get('Content-Length');
@@ -43,9 +56,28 @@ export class ResponseInfo {
   private getContentRange(): IContentRangeType | undefined {
     const contentRange = this.response.headers.get('Content-Range');
     if (!contentRange) {
+      return this.deriveContentRange();
+    }
+    const parsed = rangeParseContentRange(contentRange);
+    return { ...parsed, instanceLength: parsed.instanceLength ?? this.requested.fileSize };
+  }
+
+  /**
+   * Derive the `Content-Range` of a partial response from the request and the file size provided by the caller.
+   * In a browser, a server of another origin has to expose that header, while `Content-Length` can always be read.
+   */
+  private deriveContentRange(): IContentRangeType | undefined {
+    const { range, fileSize } = this.requested;
+    if (this.response.status !== 206 || !range || fileSize === undefined) {
       return;
     }
-    return rangeParseContentRange(contentRange);
+    const [first, last] = range;
+    const expected = Math.min(last, fileSize - 1) - first + 1;
+    const length = this.getContentLength() ?? expected;
+    if (length > expected) {
+      throw new Error(`Partial response of ${length} bytes, expected ${expected}: check the \`fileSize\` provided`);
+    }
+    return { firstBytePosition: first, lastBytePosition: first + length - 1, instanceLength: fileSize };
   }
 
   /**
