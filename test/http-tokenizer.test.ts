@@ -327,6 +327,16 @@ describe('file size provided by the caller', () => {
     }
   );
 
+  it('should not accept a partial response longer than the range requested', async () => {
+    const client = new HttpClient(server.url('/no-content-range'), {
+      fileSize,
+      fetch: (url, init) => fetch(url, { ...init, headers: { Range: 'bytes=0-99' } })
+    });
+    await expect(client.getResponse('GET', [0, 9])).rejects.toThrow(
+      'Partial response of 100 bytes exceeds the range requested'
+    );
+  });
+
   it('should not return data beyond the end of the file, when it is too large', async () => {
     const tokenizer = await makeTokenizer(server.url('/no-content-range'), avoidHead, { fileSize: fileSize + 100 });
     await expect(read(tokenizer, fileSize - 8, 16)).rejects.toThrow('Range response did not provide bytes');
