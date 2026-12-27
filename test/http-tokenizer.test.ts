@@ -327,6 +327,19 @@ describe('file size provided by the caller', () => {
     }
   );
 
+  it('should not accept the whole file as a partial response of unknown length', async () => {
+    const tokenizer = await makeTokenizer('https://example.com/file', avoidHead, {
+      fileSize,
+      fetch: async (_url, init) => {
+        const [first, last] = init.headers.Range.replace('bytes=', '').split('-').map(Number);
+        return new Response(first === 0 ? fileData.slice(first, last + 1) : fileData, { status: 206 });
+      }
+    });
+    await expect(read(tokenizer, 50_000, 16)).rejects.toThrow(
+      `Partial response of ${fileSize} bytes exceeds the range requested`
+    );
+  });
+
   it('should not accept a partial response longer than the range requested', async () => {
     const client = new HttpClient(server.url('/no-content-range'), {
       fileSize,
