@@ -44,6 +44,8 @@ const DEFAULT_CONFIG: HttpClientConfig = {
  */
 export class HttpClient implements IRangeRequestClient {
   public resolvedUrl?: string;
+  /** File size provided by the server in response to HEAD */
+  private headSize?: number;
   private readonly config: HttpClientConfig;
   private readonly abortController = new AbortController();
 
@@ -71,6 +73,7 @@ export class HttpClient implements IRangeRequestClient {
       }
       throw new Error(`Unexpected HTTP response status=${status}`);
     }
+    this.headSize = response.getSize() || undefined;
     if (response.isRangeSupportUnknown() || (response.acceptRanges() && response.getSize() === undefined)) {
       // Without a size, the range support and the size are taken from a range request
       return {
@@ -94,7 +97,7 @@ export class HttpClient implements IRangeRequestClient {
 
     const response = new ResponseInfo(await this.request(method, this.resolvedUrl || this.url, headers), {
       range,
-      fileSize: this.config.fileSize
+      fileSize: this.getKnownFileSize()
     });
     try {
       if (!response.response.ok) {
@@ -112,6 +115,14 @@ export class HttpClient implements IRangeRequestClient {
   public abort(): void {
     debug('abort');
     this.abortController.abort();
+  }
+
+  /**
+   * @return File size to complete a response with, only if the caller provided one; the size of the server takes precedence
+   */
+  private getKnownFileSize(): number | undefined {
+    const { fileSize } = this.config;
+    return fileSize === undefined ? undefined : (this.headSize ?? fileSize);
   }
 
   private updateResolvedUrl({ url }: Response): void {
