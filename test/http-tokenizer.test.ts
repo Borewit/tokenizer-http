@@ -31,7 +31,7 @@ describe('makeTokenizer', () => {
 
     expect(tokenizer.fileInfo.size).toBe(fileSize);
     expect(tokenizer.fileInfo.mimeType).toBe('audio/mpeg');
-    expect(server.requests).toEqual([{ method: 'HEAD', path: '/file', range: undefined }]);
+    expect(server.requests).toEqual([{ method: 'HEAD', path: '/file', range: 'bytes=0-' }]);
   });
 
   it('should determine the file information with a range request, when avoiding HEAD requests', async () => {
@@ -101,7 +101,7 @@ describe('makeTokenizer', () => {
     expect(await read(tokenizer, 60_000, 100)).toEqual(fileData.subarray(60_000, 60_100));
 
     const redirected = server.requests.filter(request => request.path === '/redirect');
-    expect(redirected).toEqual([{ method: 'HEAD', path: '/redirect', range: undefined }]);
+    expect(redirected).toEqual([{ method: 'HEAD', path: '/redirect', range: 'bytes=0-' }]);
     expect(server.requestsWith('GET').length).toBeGreaterThan(0);
   });
 
@@ -115,7 +115,7 @@ describe('makeTokenizer', () => {
     expect(tokenizer.fileInfo.size).toBe(fileSize);
     expect(tokenizer.fileInfo.mimeType).toBe('audio/mpeg');
     expect(server.requests.map(({ method, range }) => [method, range])).toEqual([
-      ['HEAD', undefined],
+      ['HEAD', 'bytes=0-'],
       ['GET', 'bytes=0-4095']
     ]);
     expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.subarray(50_000, 50_016));
@@ -205,7 +205,7 @@ describe('makeTokenizer', () => {
 
   it('should reject a HEAD response with an error status', async () => {
     await expect(makeTokenizer(server.url('/missing'))).rejects.toThrow('Unexpected HTTP response status=404');
-    expect(server.requests).toEqual([{ method: 'HEAD', path: '/missing', range: undefined }]);
+    expect(server.requests).toEqual([{ method: 'HEAD', path: '/missing', range: 'bytes=0-' }]);
   });
 
   it('should not take an error response announcing range support as the file', async () => {
@@ -213,7 +213,7 @@ describe('makeTokenizer', () => {
     expect(server.requestsWith('GET')).toHaveLength(0);
   });
 
-  it.each([405, 501])('should fall back to a range request, when HEAD is answered with %i', async status => {
+  it.each([405, 416, 501])('should fall back to a range request, when HEAD is answered with %i', async status => {
     const tokenizer = await makeTokenizer(server.url(`/head-status/${status}`));
 
     expect(tokenizer.fileInfo.size).toBe(fileSize);
@@ -260,7 +260,19 @@ describe('file size provided by HEAD', () => {
     expect(await read(tokenizer, fileSize - 16, 16)).toEqual(fileData.slice(-16));
   });
 
-  it('should not be used when the file is compressed', async () => {
+  it.each(['/compressible', '/partial-head'])(
+    'should be the uncompressed size, without another request (%s)',
+    async path => {
+      const tokenizer = await makeTokenizer(server.url(path));
+
+      expect(tokenizer.fileInfo.size).toBe(fileSize);
+      expect(tokenizer.fileInfo.mimeType).toBe('audio/mpeg');
+      expect(await read(tokenizer, fileSize - 16, 16)).toEqual(fileData.slice(-16));
+      expect(server.requests.map(({ method }) => method)).toEqual(['HEAD', 'GET']);
+    }
+  );
+
+  it('should not be used when the file is compressed anyway', async () => {
     const url = server.url('/compressed-head');
     await expect(makeTokenizer(url)).rejects.toThrow('Failed to resolve content range');
 
