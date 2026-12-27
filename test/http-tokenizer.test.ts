@@ -254,7 +254,7 @@ describe('makeTokenizer', () => {
 describe('file size provided by the caller', () => {
   const avoidHead = { avoidHeadRequests: true };
 
-  it.each(['/no-content-range', '/no-content-range-chunked', '/unknown-size'])(
+  it.each(['/no-content-range', '/unknown-size'])(
     'should be used when the server does not provide it (%s)',
     async path => {
       const tokenizer = await makeTokenizer(server.url(path), avoidHead, { fileSize });
@@ -293,17 +293,39 @@ describe('file size provided by the caller', () => {
     expect(tokenizer.fileInfo.size).toBe(fileSize);
   });
 
+  it('should not replace the size provided by HEAD', async () => {
+    const tokenizer = await makeTokenizer(server.url('/no-content-range'), undefined, { fileSize: 10 });
+    expect(tokenizer.fileInfo.size).toBe(fileSize);
+    expect(await read(tokenizer, 50_000, 16)).toEqual(fileData.slice(50_000, 50_016));
+  });
+
+  it('should be used for a partial response of unknown length', async () => {
+    const url = server.url('/no-content-range-chunked');
+    const tokenizer = await makeTokenizer(url, avoidHead, { fileSize });
+    expect(tokenizer.fileInfo.size).toBe(fileSize);
+    expect(await read(tokenizer, 0, 16)).toEqual(fileData.slice(0, 16));
+    expect(await read(tokenizer, fileSize - 16, 16)).toEqual(fileData.slice(-16));
+
+    // The last byte is unknown until the body is read
+    const response = await new HttpClient(url, { fileSize: fileSize + 100 }).getResponse('GET', [99_992, 100_007]);
+    expect(response.contentRange).toEqual({ firstBytePosition: 99_992, instanceLength: fileSize + 100 });
+    expect(await response.arrayBuffer()).toHaveLength(8);
+  });
+
   it('should not accept a server ignoring the requested range', async () => {
     await expect(makeTokenizer(server.url('/no-range'), avoidHead, { fileSize })).rejects.toThrow(
       'Failed to resolve content range (file size)'
     );
   });
 
-  it('should be rejected when it is smaller than the partial response', async () => {
-    await expect(makeTokenizer(server.url('/no-content-range'), avoidHead, { fileSize: 1000 })).rejects.toThrow(
-      'Partial response of 4096 bytes, expected 1000: check the `fileSize` provided'
-    );
-  });
+  it.each(['/no-content-range', '/unknown-size'])(
+    'should be rejected when it is smaller than the partial response (%s)',
+    async path => {
+      await expect(makeTokenizer(server.url(path), avoidHead, { fileSize: 1000 })).rejects.toThrow(
+        'Partial response up to byte 4095 does not fit the `fileSize` provided (1000 bytes)'
+      );
+    }
+  );
 
   it('should not return data beyond the end of the file, when it is too large', async () => {
     const tokenizer = await makeTokenizer(server.url('/no-content-range'), avoidHead, { fileSize: fileSize + 100 });

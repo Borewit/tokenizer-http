@@ -19,7 +19,7 @@ export interface RecordedRequest {
  * - `/accept-ranges-bytes-twice`: as `/file`, but sends the header `Accept-Ranges: bytes` twice
  * - `/accept-ranges-none-twice`: as `/file`, but answers HEAD with the header `Accept-Ranges: none` twice
  * - `/head-without-size/<value>`: as `/file`, but answers HEAD with `Accept-Ranges: <value>` and without `Content-Length`
- * - `/no-content-range`: as `/file`, but without the header `Content-Range`, as seen by a browser if it is not exposed
+ * - `/no-content-range`: answers HEAD as `/file`, other methods as `/file`, but without the header `Content-Range`, as seen by a browser if it is not exposed
  * - `/no-content-range-chunked`: as `/no-content-range`, but also without `Content-Length`
  * - `/redirect-no-content-range`: redirects to `/no-content-range`
  * - `/unknown-size`: as `/file`, but with an unknown file size in `Content-Range`
@@ -107,6 +107,10 @@ export class RangeServer {
       case '/no-content-range':
       case '/no-content-range-chunked':
       case '/unknown-size':
+        if (method === 'HEAD') {
+          this.sendFile(method, range, response);
+          return;
+        }
         this.sendPartial(path, range, response);
         return;
       case '/no-range':

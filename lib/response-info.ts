@@ -14,6 +14,14 @@ export type RequestInfo = {
   fileSize?: number;
 };
 
+function assertWithinFile(lastBytePosition: number, fileSize: number): void {
+  if (lastBytePosition >= fileSize) {
+    throw new Error(
+      `Partial response up to byte ${lastBytePosition} does not fit the \`fileSize\` provided (${fileSize} bytes)`
+    );
+  }
+}
+
 export class ResponseInfo {
   constructor(
     public response: Response,
@@ -59,7 +67,12 @@ export class ResponseInfo {
       return this.deriveContentRange();
     }
     const parsed = rangeParseContentRange(contentRange);
-    return { ...parsed, instanceLength: parsed.instanceLength ?? this.requested.fileSize };
+    const { fileSize } = this.requested;
+    if (parsed.instanceLength !== undefined || fileSize === undefined) {
+      return parsed;
+    }
+    assertWithinFile(parsed.lastBytePosition as number, fileSize);
+    return { ...parsed, instanceLength: fileSize };
   }
 
   /**
@@ -71,13 +84,18 @@ export class ResponseInfo {
     if (this.response.status !== 206 || !range || fileSize === undefined) {
       return;
     }
-    const [first, last] = range;
-    const expected = Math.min(last, fileSize - 1) - first + 1;
-    const length = this.getContentLength() ?? expected;
-    if (length > expected) {
-      throw new Error(`Partial response of ${length} bytes, expected ${expected}: check the \`fileSize\` provided`);
+    const firstBytePosition = range[0];
+    const length = this.getContentLength();
+    if (length === undefined) {
+      // The last byte is unknown until the body is read
+      return { firstBytePosition, instanceLength: fileSize };
     }
-    return { firstBytePosition: first, lastBytePosition: first + length - 1, instanceLength: fileSize };
+    const lastBytePosition = firstBytePosition + length - 1;
+    if (lastBytePosition > range[1]) {
+      throw new Error(`Partial response of ${length} bytes exceeds the range requested`);
+    }
+    assertWithinFile(lastBytePosition, fileSize);
+    return { firstBytePosition, lastBytePosition, instanceLength: fileSize };
   }
 
   /**
