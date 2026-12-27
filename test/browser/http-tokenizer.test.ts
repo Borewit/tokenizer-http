@@ -39,11 +39,13 @@ describe('makeTokenizer in a browser, with a server of another origin', () => {
     expect((await receivedBy(exposed)).map(({ method }) => method)).toEqual(methods);
   });
 
-  it.each([
-    ['with a HEAD request', undefined],
-    ['without a HEAD request', avoidHead]
-  ])('should reject when `Content-Range` is not exposed, %s', async (_, config) => {
-    await expect(makeTokenizer(`${hidden}/file`, config)).rejects.toThrow('Failed to resolve content range');
+  it('should take the size from HEAD, when `Content-Range` is not exposed', async () => {
+    await expectContent(await makeTokenizer(`${hidden}/file`));
+    expect((await receivedBy(hidden)).map(({ method }) => method)).toEqual(['HEAD', 'GET', 'GET', 'GET']);
+  });
+
+  it('should reject when `Content-Range` is not exposed, without a HEAD request', async () => {
+    await expect(makeTokenizer(`${hidden}/file`, avoidHead)).rejects.toThrow('Failed to resolve content range');
   });
 
   it('should prefer the size provided by HEAD, when `Content-Range` is not exposed', async () => {

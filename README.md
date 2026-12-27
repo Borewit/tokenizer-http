@@ -116,8 +116,9 @@ To avoid that request in a browser, add `Accept-Ranges` to `Access-Control-Expos
 #### If the server does not expose `Content-Range`
 
 In a browser, the header `Content-Range` of another origin can only be read if the server exposes it.
-Many S3 buckets do not, and the file size is then unknown.
-If you know the file size, pass it as `fileSize`:
+Many S3 buckets do not.
+The file size is then taken from the response to the HEAD request.
+If the server refuses HEAD requests, pass the file size as `fileSize`, if you know it:
 
 ```js
 const tokenizer = await makeTokenizer(url, { avoidHeadRequests: true }, { fileSize: 4_815_162 });
